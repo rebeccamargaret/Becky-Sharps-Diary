@@ -362,7 +362,7 @@ function fireSvg(x, ground, sw) {
   const w = 96, jamb = 13, open = 38, lintel = 12, L = x - w / 2, R = x + w / 2, top = ground - open - lintel;
   const oL = L + jamb, oR = R - jamb, oT = ground - open, fx = oR - 22, fy = ground - 3, k = 0.82;
   const c = (dx, dy) => n1(fx + dx * k) + ' ' + n1(fy + dy * k);
-  let s = '<g stroke="' + QUIET + '" stroke-width="' + n1(sw * 0.5) + '">';
+  let s = '<g stroke="#a3a096" stroke-width="' + n1(sw * 0.5) + '">';
   s += path('M' + n1(L) + ' ' + n1(ground) + ' L' + n1(L) + ' ' + n1(top) + ' L' + n1(R) + ' ' + n1(top) + ' L' + n1(R) + ' ' + n1(ground), 'fill="' + PAPER + '"');
   s += '<rect x="' + n1(L - 6) + '" y="' + n1(top - 6) + '" width="' + (w + 12) + '" height="6" rx="1.5" fill="' + PAPER + '"/>';
   s += path('M' + n1(oL) + ' ' + n1(ground) + ' L' + n1(oL) + ' ' + n1(oT + 9) + ' Q' + n1(oL) + ' ' + n1(oT) + ' ' + n1(oL + 9) + ' ' + n1(oT) + ' L' + n1(oR - 9) + ' ' + n1(oT) + ' Q' + n1(oR) + ' ' + n1(oT) + ' ' + n1(oR) + ' ' + n1(oT + 9) + ' L' + n1(oR) + ' ' + n1(ground));
@@ -454,7 +454,7 @@ function stripFull(strip, styleName) {
     if (b.fx === 'dim') svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="7" fill="' + INK + '" stroke="none" opacity="0.2"/>';   // the light turned down over the whole frame
     svg += '</svg>';
     const align = si === 0 ? 'flex-start' : si === n - 1 ? 'flex-end' : 'center';
-    out += '<div class="beat">' + words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : '')) + svg;
+    out += '<div class="beat"' + (i > 0 && strip.scene && strip.scene.fire ? ' style="margin-top:16px"' : '') + '>' + words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : '')) + svg;
     if (b.dir && !DRAWN.includes(b.act) && !b.fx) out += '<p class="dir">(' + esc(b.dir) + ')</p>';   // a direction the drawing does not know yet is printed, so nothing is lost silently
     out += '</div>';
   });
