@@ -16,7 +16,7 @@ Bun: China has only One time zone.
 deep dive
 Brush: The River Tyburn is buried under London. The development of Mayfair in the 1700s buried parts of the river and by the 1830s, the Tyburn was underground up to Primrose Hill.
 Bun: “You can bury them deep under, sir; you can bind them in tunnels, but in the end where a river has been, a river will always be”
-Source: London Museum, “Lost rivers: The Tyburn”. Bun’s line: Dorothy L. Sayers and Jill Paton Walsh, Thrones, Dominations (1998), p. 313
+Source: London Museum, “Lost rivers: The Tyburn”, and Dorothy L. Sayers and Jill Paton Walsh, Thrones, Dominations
 
 grandiloquence
 Brush: “If his conversation was for sale, I should ruin myself.”
@@ -32,7 +32,7 @@ Source: Wikipedia, “Dummy tank”
 order of magnificence
 Brush: 1. Empress. 2. Lady of Bright Deportment. 3. Lady of Handsome Fairness. 4. Lady of Youthful Fairness. 5. Lady of Splendid Countenance. 6. Lady of Complete Deportment. 7. Lady of Beauty. 8. Lady of Gentleness. 9. Learned Lady.
 Bun: Where did you find that Ordered list of Chinese imperial concubines? I’ve been looking for it.
-Source: Wikipedia, “Imperial Chinese harem system” (Han dynasty ranks)
+Source: Wikipedia, “Imperial Chinese harem system”
 
 monkey business
 Brush: At a Balinese cliffside temple, a group of criminals is running a long run scam operation. They steal dozens of phones, wallets and other valuables from tourists in broad daylight and exchange them for mangos.
@@ -96,7 +96,7 @@ Source: Network Rail media centre
 sister acts
 Brush: Rupert Murdoch once asked his daughter to walk down the hall and fire her brother. She did it. Gosh, could sibling rivalry get Any worse?
 Bun: I dunno…I’m just reading about a woman who bought 4 McDonald’s franchises while her sister only has 3.
-Source: Tina Brown, “Rupert Murdoch’s Poisoned Dynasty”, Fresh Hell, on Gabriel Sherman’s Bonfire of the Murdochs
+Source: Tina Brown, Fresh Hell, on Gabriel Sherman’s Bonfire of the Murdochs
 
 genz predator
 Brush: Predator: Badlands is set in the future on the creatures’ home planet, and sees us rooting for a runt of the litter named Dek.
@@ -122,7 +122,7 @@ Bun: The blue team are definitely winning!
 fair play
 Brush: Frank Lampard went onto the pitch and swore at the fans! Surely nothing on earth would give him the right to…
 Bun: They called him a shit Stevie Gerrard.
-Source: The Guardian, Championship roundup; match of 20 December 2025
+Source: The Guardian, 20 December 2025
 
 you can see everything
 Brush: Crypto exchange FTX ran glossy magazine ads with Gisele in them focused on retail investors to convince institutions that those dumb counterparties actually existed, so institutions were going to be able to trade with the uninformed public and not just ruthless professionals
@@ -142,7 +142,7 @@ right side of history
 Brush: So imagine you started a political revolution and just asked a simple question about every policy change you made: “Does this reinforce or overturn our basic cultural messages?” And… Every time the policy or the policy debate pushes culture in what you think is the right direction, just do it.
 Bun: So I just do exactly what I want but make sure I’m wearing a union jack sweater?
 Brush (mouth full): and eating a pork pie…
-Source: Tyler Cowen, “Trumpian policy as cultural policy”, Marginal Revolution; carried by The Free Press
+Source: Tyler Cowen, in The Free Press
 
 and did those feet, in ancient times ♪
 Brush: Restore Britain’s ancient kingdoms as part of a new federal state!
@@ -162,7 +162,7 @@ Source: Matthew Yglesias, “Mailbag: The gender politics of Trumponomics”, Sl
 were we even best at tea
 Brush: 20,000 18-34 year olds got surveyed about the G20. Guess which country wins for most trusted government? The UK!
 Bun: Aha! But wait… Where did we come for aggressive self deprecation? I suppose it can’t be hoped we won that one too?
-Source: British Council, Global Perceptions 2025 (survey by Savanta)
+Source: British Council, Global Perceptions 2025
 
 cost counting
 Bun: My personal philosophy is… If you can do something for someone else at zero or very little personal cost, why not?!
