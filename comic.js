@@ -2,7 +2,7 @@
 // comic.js: reads strips.txt, turns it into strips, and shows one at a time.
 //
 // strips.txt, in short:
-//   a title line, then one line per thing said:   Brush: ...   Bun (stage direction): ...   Pony: ...
+//   a title line, then one line per thing said:   Spike: ...   Bun (stage direction): ...   Pony: ...   (Brush: still works for Spike)
 //   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall   (or: sun in the sky)
 //                     Held: ...     (keeps the strip's number but does not show it yet)
 //   a blank line between strips. Lines starting with # are ignored. Strips are numbered in file order.
@@ -14,7 +14,8 @@
     [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts']];
   const FX = [[/conker/i, 'conkers'], [/\bdim|gone dark|gloom/i, 'dim']];
   const first = (list, d) => { for (const [rx, v] of list) if (rx.test(d)) return v; return ''; };
-  const SPEAKER = /^(brush|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
+  const SPEAKER = /^(brush|spike|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
+  const WHO = { spike: 'brush' };   // Spike was called Brush at first; the drawing code still knows him as brush
 
   function parse(text) {
     const strips = [];
@@ -31,7 +32,8 @@
       }
       if (m) {
         const dir = (m[2] || '').replace(/[\s_]+$/, '').trim();
-        cur.beats.push({ who: m[1].toLowerCase(), dir, act: first(ACTS, dir), fx: first(FX, dir), text: m[3].trim() });
+        const name = m[1].toLowerCase();
+        cur.beats.push({ who: WHO[name] || name, dir, act: first(ACTS, dir), fx: first(FX, dir), text: m[3].trim() });
       } else if ((m = /^source\s*:\s*(.*)$/i.exec(line))) {
         cur.credit = cur.credit ? cur.credit + '. ' + m[1].trim() : m[1].trim();
       } else if ((m = /^scene\s*:\s*(.*)$/i.exec(line))) {

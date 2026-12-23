@@ -113,7 +113,7 @@ const HAIR = {
 
 const CAST = {
   bun: { name: 'Bun', tall: 1.00 },
-  brush: { name: 'Brush', tall: 1.07 },
+  brush: { name: 'Spike', tall: 1.07 },   // he was Brush at first; the code still calls him that
   pony: { name: 'Pony', tall: 0.97 },
 };
 
