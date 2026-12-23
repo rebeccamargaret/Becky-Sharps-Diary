@@ -60,7 +60,12 @@
     });
     return strips;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { parse }; return; }
+  // A strip's address is its number, then its title for the reader's benefit: #8-dimsun.
+  // Only the number is read back, so a link still works after a retitle. The older #strip-8 form is still understood.
+  const slug = (t) => t.replace(/~~.+?~~/g, ' ').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'*]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '');
+  const numberIn = (hash) => { const m = /^(?:strip-)?(\d+)(?:-.*)?$/.exec(hash); return m ? +m[1] : 0; };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { parse, slug, numberIn }; return; }
 
   const $ = (id) => document.getElementById(id);
   const STYLE = 'pen';
@@ -70,13 +75,15 @@
   const mark = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
   const plain = (t) => t.replace(/~~|\*/g, '');
   function readHash() {
-    const h = location.hash.replace('#', '');
+    let h = location.hash.replace('#', '');
+    try { h = decodeURIComponent(h); } catch (e) {}
     if (h === 'all') return { view: 'all' };
-    const m = /^strip-(\d+)$/.exec(h);
-    return m && shown.includes(+m[1]) ? { view: 'strip', no: +m[1] } : null;
+    const no = numberIn(h);
+    return shown.includes(no) ? { view: 'strip', no } : null;
   }
   function setHash() {
-    const want = state.view === 'all' ? '#all' : '#strip-' + state.no;
+    const s = strips[state.no - 1], name = s ? slug(s.title) : '';
+    const want = state.view === 'all' ? '#all' : '#' + state.no + (name ? '-' + name : '');
     if (location.hash !== want) { try { history.replaceState(null, '', want); } catch (e) { location.hash = want; } }
   }
   function render() {
@@ -106,7 +113,7 @@
     if (state.view !== 'strip' || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
   });
-  addEventListener('hashchange', () => { const h = readHash(); if (h) { Object.assign(state, h); render(); } });
+  addEventListener('hashchange', () => { const h = readHash(); if (h) { Object.assign(state, h); render(); } else setHash(); });
 
   fetch('strips.txt', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((text) => {
     strips = parse(text);
