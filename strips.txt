@@ -48,7 +48,7 @@ Source: The New York Times, Christina Caron
 dimsun
 Scene: sun in the sky
 Brush: It’s much easier to artificially dim the sun than most people imagine.
-Bun (it has gone dim): Can you tune up the brightness again?
+Bun (it has gone dim): Can you turn up the brightness again?
 Source: Ben James, “Someone is going to dim the sun, and it will be soon”
 
 classic
