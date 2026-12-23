@@ -316,6 +316,13 @@ function conkerRain(W, H, ground, keep, sw, seed) {
   return s;
 }
 
+// A sun in the sky: lit with rays, or turned down.
+function sunSvg(x, y, R, sw, lit) {
+  let s = '<g stroke-width="' + n1(sw * 0.7) + '"><circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(R) + '" fill="' + (lit ? PAPER : '#b3b0a6') + '"/>';
+  if (lit) for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + 0.2; s += path('M' + n1(x + R * 1.35 * Math.cos(a)) + ' ' + n1(y + R * 1.35 * Math.sin(a)) + ' L' + n1(x + R * 1.9 * Math.cos(a)) + ' ' + n1(y + R * 1.9 * Math.sin(a))); }
+  return s + '</g>';
+}
+
 // ---- strips ----
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Marks in a line: ~~struck~~ and *said with a raised eyebrow* (italics).
@@ -350,8 +357,9 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, topY - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
+    if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (b.fx === 'conkers') {
       const keep = figs.map((f, k) => [xs[k] - 44, ground + f.top - 6, xs[k] + 44, H]);
       keep.push([sx + lean * 9 - 16, 0, sx + lean * 9 + 16, Math.max(8, topY)]);   // the speech tail
@@ -360,6 +368,7 @@ function stripFull(strip, styleName) {
     svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
     if (strip.scene && strip.scene.tv) svg += tvSvg(165, ground, sp.sw);
     figs.forEach((f, k) => { svg += G(f.svg, xs[k], ground, face[k], f.sw); });
+    if (b.fx === 'dim') svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="7" fill="' + INK + '" stroke="none" opacity="0.2"/>';   // the light turned down over the whole frame
     svg += '</svg>';
     const align = si === 0 ? 'flex-start' : si === n - 1 ? 'flex-end' : 'center';
     out += '<div class="beat">' + words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : '')) + svg;

@@ -3,7 +3,7 @@
 //
 // strips.txt, in short:
 //   a title line, then one line per thing said:   Brush: ...   Bun (stage direction): ...   Pony: ...
-//   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall
+//   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall   (or: sun in the sky)
 //                     Held: ...     (keeps the strip's number but does not show it yet)
 //   a blank line between strips. Lines starting with # are ignored. Strips are numbered in file order.
 //   In a line, *this* is set in italics and ~~this~~ is struck through.
@@ -12,7 +12,7 @@
   const ACTS = [[/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
     [/arms (sky|up)/i, 'up'], [/drool/i, 'drool'], [/tongue/i, 'tongue'], [/insignia|chain of office/i, 'insignia'], [/\btray\b/i, 'tray'],
     [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts']];
-  const FX = [[/conker/i, 'conkers']];
+  const FX = [[/conker/i, 'conkers'], [/\bdim|gone dark|gloom/i, 'dim']];
   const first = (list, d) => { for (const [rx, v] of list) if (rx.test(d)) return v; return ''; };
   const SPEAKER = /^(brush|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
 
@@ -36,6 +36,7 @@
         cur.credit = cur.credit ? cur.credit + '. ' + m[1].trim() : m[1].trim();
       } else if ((m = /^scene\s*:\s*(.*)$/i.exec(line))) {
         if (/clock/i.test(m[1])) cur.scene.clock = true;
+        if (/\bsun\b/i.test(m[1])) cur.scene.sun = true;
         if (/\btv\b|television/i.test(m[1])) cur.scene.tv = true;
       } else if (/^held\b/i.test(line)) {
         cur.held = true;
