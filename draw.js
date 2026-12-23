@@ -1,0 +1,389 @@
+'use strict';
+// draw.js: draws the cast as stick people and lays out a strip from its text.
+// Every figure is drawn facing right at the origin (feet at y=0), then flipped and moved into place.
+(function () {
+
+const INK = '#1c1b19', PAPER = '#fbfaf5', QUIET = '#6b6860', MARK = '#ffef3d';
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const n1 = (n) => (Math.round(n * 10) / 10).toString();
+const P = (p) => n1(p[0]) + ' ' + n1(p[1]);
+
+// Smooth curve through points (Catmull-Rom as cubic Beziers).
+function spline(pts, closed) {
+  const n = pts.length;
+  const get = (i) => closed ? pts[(i % n + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  let d = 'M' + P(pts[0]);
+  const segs = closed ? n : n - 1;
+  for (let i = 0; i < segs; i++) {
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ' C' + P(c1) + ' ' + P(c2) + ' ' + P(p2);
+  }
+  return d + (closed ? ' Z' : '');
+}
+// A hand-drawn line through joints: each stretch bows a little to one side.
+function limb(joints, rand, amp) {
+  const pts = [joints[0]];
+  for (let i = 1; i < joints.length; i++) {
+    const a = joints[i - 1], b = joints[i];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const o = (rand() - 0.5) * 2 * amp;
+    pts.push([(a[0] + b[0]) / 2 - dy / L * o, (a[1] + b[1]) / 2 + dx / L * o]);
+    pts.push(b);
+  }
+  return spline(pts, false);
+}
+// A row of bumps round a centre, from angle a0 to a1 (degrees, anticlockwise from the right).
+function scallop(cx, cy, R, a0, a1, n, bump, rand) {
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+    const rr = R * (1 + (rand() - 0.5) * 0.10);
+    const x = cx + rr * Math.cos(a), y = cy - rr * Math.sin(a);
+    if (i === 0) { d += 'M' + n1(x) + ' ' + n1(y); continue; }
+    const am = (a0 + (a1 - a0) * (i - 0.5) / n) * Math.PI / 180;
+    const rb = R + bump * (0.75 + rand() * 0.6);
+    d += ' Q' + n1(cx + rb * Math.cos(am)) + ' ' + n1(cy - rb * Math.sin(am)) + ' ' + n1(x) + ' ' + n1(y);
+  }
+  return d;
+}
+
+// ---- hair: one function per character, all facing right, head centre (0, cy), head radius r ----
+const HAIR = {
+  // Frizz: two rows of loose bumps and some flyaways, with a knot on the crown.
+  bun(cy, r, sw, rand) {
+    const thin = n1(sw * 0.5);
+    let s = '<g stroke-width="' + thin + '">';
+    s += '<path d="' + scallop(0, cy, r * 1.26, 218, 34, 9, r * 0.62, rand) + '"/>';
+    s += '<path d="' + scallop(0, cy, r * 1.04, 200, 62, 5, r * 0.34, rand) + '"/>';
+    for (const a of [232, 186, 146, 74]) {
+      const t = a * Math.PI / 180, R1 = r * 1.52, R2 = r * 1.80, tw = (rand() < 0.5 ? -1 : 1) * 0.22;
+      s += '<path d="M' + n1(R1 * Math.cos(t)) + ' ' + n1(cy - R1 * Math.sin(t)) + ' Q' + n1(r * 1.74 * Math.cos(t - tw)) + ' ' + n1(cy - r * 1.74 * Math.sin(t - tw)) + ' ' + n1(R2 * Math.cos(t + tw)) + ' ' + n1(cy - R2 * Math.sin(t + tw)) + '"/>';
+    }
+    const bx = -r * 0.22, by = cy - r * 2.02, br = r * 0.56;
+    s += '<path d="' + scallop(bx, by, br, 0, 360, 6, r * 0.34, rand) + ' Z" fill="' + PAPER + '"/>';
+    s += '<path d="M' + n1(bx - br * 0.45) + ' ' + n1(by + br * 0.15) + ' q' + n1(br * 0.3) + ' ' + n1(-br * 0.8) + ' ' + n1(br * 0.8) + ' ' + n1(-br * 0.35) + ' q' + n1(br * 0.4) + ' ' + n1(br * 0.5) + ' ' + n1(-br * 0.25) + ' ' + n1(br * 0.65) + '"/>';
+    return s + '</g>';
+  },
+  // A brush head: black, flat-topped, wider at the top than at the scalp, with a glint.
+  brush(cy, r, sw, rand) {
+    const top = cy - r * 2.12, half = r * 1.24, base = r * 0.985, teeth = 15;
+    let d = 'M' + n1(-base) + ' ' + n1(cy - r * 0.08) + ' L' + n1(-half) + ' ' + n1(top + r * 0.1);
+    for (let i = 1; i <= teeth; i++) {
+      const x = -half + (2 * half) * i / teeth, up = i % 2 === 1;
+      d += ' L' + n1(x) + ' ' + n1(top + (up ? -r * (0.10 + rand() * 0.12) : r * (0.08 + rand() * 0.06)));
+    }
+    d += ' L' + n1(base) + ' ' + n1(cy - r * 0.08);
+    d += ' A' + n1(r * 0.96) + ' ' + n1(r * 0.96) + ' 0 0 0 ' + n1(-base) + ' ' + n1(cy - r * 0.08) + ' Z';
+    let s = '<path d="' + d + '" fill="' + INK + '" stroke-width="' + n1(sw * 0.6) + '"/>';
+    s += '<path d="M' + n1(r * 0.52) + ' ' + n1(top + r * 0.42) + ' Q' + n1(r * 0.70) + ' ' + n1(top + r * 0.95) + ' ' + n1(r * 0.60) + ' ' + n1(cy - r * 1.02) + '" stroke="' + PAPER + '" stroke-width="' + n1(sw * 1.05) + '"/>';
+    s += '<path d="M' + n1(r * 0.18) + ' ' + n1(top + r * 0.38) + ' l' + n1(r * 0.04) + ' ' + n1(r * 0.34) + '" stroke="' + PAPER + '" stroke-width="' + n1(sw * 0.75) + '"/>';
+    return s;
+  },
+  // Combed back into a ponytail: a smooth cap, comb lines, a band and a tail.
+  pony(cy, r, sw, rand) {
+    const thin = n1(sw * 0.5), mid = n1(sw * 0.68);
+    const j = () => (rand() - 0.5) * r * 0.05;
+    const tail = [[-1.10, -0.42], [-1.55, -1.02], [-2.20, -0.98], [-2.62, -0.25], [-2.55, 0.75], [-2.15, 1.55], [-1.92, 1.02], [-1.80, 0.30], [-1.42, -0.10]]
+      .map((p) => [p[0] * r + j(), cy + p[1] * r + j()]);
+    let s = '<path d="' + spline(tail, true) + '" fill="' + PAPER + '" stroke-width="' + mid + '"/>';
+    s += '<path d="' + spline([[-1.55 * r, cy - 0.55 * r], [-2.15 * r, cy - 0.20 * r], [-2.22 * r, cy + 0.85 * r]], false) + '" stroke-width="' + thin + '"/>';
+    const cap = [];
+    for (const a of [12, 45, 90, 135, 172, 200]) cap.push([r * 1.10 * Math.cos(a * Math.PI / 180) + j(), cy - r * 1.10 * Math.sin(a * Math.PI / 180) + j()]);
+    for (const p of [[-0.62, -0.10], [-0.10, -0.52], [0.52, -0.50]]) cap.push([p[0] * r, cy + p[1] * r]);
+    s += '<path d="' + spline(cap, true) + '" fill="' + PAPER + '" stroke-width="' + mid + '"/>';
+    for (const R of [0.90, 0.74]) {
+      const pts = []; for (const a of [38, 70, 105, 140, 166]) pts.push([r * R * Math.cos(a * Math.PI / 180), cy - r * (R + 0.02) * Math.sin(a * Math.PI / 180)]);
+      s += '<path d="' + spline(pts, false) + '" stroke-width="' + thin + '"/>';
+    }
+    s += '<path d="M' + n1(-r * 1.02) + ' ' + n1(cy - r * 0.62) + ' L' + n1(-r * 1.30) + ' ' + n1(cy - r * 0.12) + '" stroke-width="' + n1(sw * 1.35) + '"/>';
+    return s;
+  },
+};
+
+const CAST = {
+  bun: { name: 'Bun', tall: 1.00 },
+  brush: { name: 'Brush', tall: 1.07 },
+  pony: { name: 'Pony', tall: 0.97 },
+};
+
+// Arms only: [elbow, hand] for the front arm and the back arm, in head radii from the shoulder (x forward, y down).
+const POSES = {
+  stand: { f: [[0.55, 1.75], [0.80, 3.45]], b: [[-0.55, 1.75], [-0.80, 3.45]] },
+  tell: { f: [[1.25, 1.35], [2.55, -0.25]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
+  point: { f: [[1.75, 0.35], [3.45, -0.45]], b: [[-0.55, 1.75], [-0.80, 3.45]] },
+  hips: { f: [[1.75, 1.45], [0.45, 2.55]], b: [[-1.75, 1.45], [-0.45, 2.55]] },
+  shrug: { f: [[1.30, 1.45], [2.70, 0.55]], b: [[-1.30, 1.45], [-2.70, 0.55]] },
+  up: { f: [[1.75, -0.35], [2.55, -2.35]], b: [[-1.75, -0.35], [-2.55, -2.35]] },
+  think: { f: [[1.50, 1.15], [0.85, -0.42]], b: [[-1.70, 1.45], [-0.42, 2.55]] },
+  hold: { f: [[1.20, 1.50], [2.20, 0.35]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
+  eat: { f: [[1.45, 1.30], [1.35, -0.50]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
+  tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
+};
+// What a stage direction does to the pose, when the direction is one the code can draw.
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell' };
+const DRAWN = Object.keys(ACT_POSE);
+
+const STYLES = {
+  pen: { sw: 0.105, eyes: false, wob: 0.09 },
+  marker: { sw: 0.165, eyes: true, wob: 0.07 },
+  heads: { sw: 0.12, eyes: true, wob: 0.05 },
+};
+
+// ---- small props, all in the figure's own space (facing right), so they flip with it ----
+const path = (d, extra) => '<path d="' + d + '"' + (extra ? ' ' + extra : '') + '/>';
+function glass(x, y, s) { // y is the foot of the glass
+  return path('M' + n1(x - 0.6 * s) + ' ' + n1(y) + ' L' + n1(x + 0.6 * s) + ' ' + n1(y) + ' M' + n1(x) + ' ' + n1(y) + ' L' + n1(x) + ' ' + n1(y - 1.15 * s)
+    + ' M' + n1(x - 0.95 * s) + ' ' + n1(y - 2.2 * s) + ' L' + n1(x + 0.95 * s) + ' ' + n1(y - 2.2 * s) + ' L' + n1(x) + ' ' + n1(y - 1.15 * s) + ' Z', 'fill="' + PAPER + '"')
+    + '<circle cx="' + n1(x + 0.18 * s) + '" cy="' + n1(y - 1.82 * s) + '" r="' + n1(0.17 * s) + '"/>'
+    + path('M' + n1(x + 0.18 * s) + ' ' + n1(y - 1.82 * s) + ' L' + n1(x + 0.75 * s) + ' ' + n1(y - 2.75 * s));
+}
+function heart(x, y, s) {
+  return path('M' + n1(x) + ' ' + n1(y + 0.9 * s) + ' C' + n1(x - 1.5 * s) + ' ' + n1(y - 0.1 * s) + ' ' + n1(x - 0.65 * s) + ' ' + n1(y - 1.05 * s) + ' ' + n1(x) + ' ' + n1(y - 0.3 * s)
+    + ' C' + n1(x + 0.65 * s) + ' ' + n1(y - 1.05 * s) + ' ' + n1(x + 1.5 * s) + ' ' + n1(y - 0.1 * s) + ' ' + n1(x) + ' ' + n1(y + 0.9 * s) + ' Z', 'fill="' + PAPER + '"');
+}
+function star(x, y, s) {
+  let d = '';
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = i % 2 ? s * 0.42 : s; d += (i ? ' L' : 'M') + n1(x + R * Math.cos(a)) + ' ' + n1(y + R * Math.sin(a)); }
+  return path(d + ' Z', 'fill="' + PAPER + '"');
+}
+function dots(pts, rr) { let s = ''; for (const p of pts) s += '<circle cx="' + n1(p[0]) + '" cy="' + n1(p[1]) + '" r="' + n1(rr) + '" fill="' + INK + '" stroke="none"/>'; return s; }
+
+function propsFor(act, a) {
+  const r = a.r, fh = a.fh, thin = 'stroke-width="' + n1(a.sw * 0.6) + '"';
+  let s = '';
+  if (act === 'martini') {
+    s += '<g ' + thin + '>' + glass(fh[0] + r * 0.15, fh[1] - r * 0.05, r * 0.95) + glass(a.crownX, a.crownY, r * 0.95) + '</g>';
+  } else if (act === 'eat') {
+    const cx = fh[0] + r * 0.45, cy = fh[1] - r * 0.15, cr = r * 0.74;
+    s += '<g ' + thin + '><circle cx="' + n1(cx) + '" cy="' + n1(cy) + '" r="' + n1(cr) + '" fill="' + PAPER + '"/>'
+      + dots([[cx - cr * 0.35, cy - cr * 0.2], [cx + cr * 0.3, cy - cr * 0.35], [cx + cr * 0.1, cy + cr * 0.35], [cx - cr * 0.3, cy + cr * 0.4]], r * 0.09)
+      + dots([[cx - r * 0.5, cy + r * 1.3], [cx + r * 0.2, cy + r * 1.9], [cx - r * 0.2, cy + r * 2.7]], r * 0.075) + '</g>';
+  } else if (act === 'mouthfull') {
+    const x = fh[0] + r * 0.75, y = fh[1] + r * 0.25, w = r * 1.05;
+    s += '<g ' + thin + '>' + path('M' + n1(x - w) + ' ' + n1(y) + ' Q' + n1(x) + ' ' + n1(y - w * 1.35) + ' ' + n1(x + w) + ' ' + n1(y) + ' Z', 'fill="' + PAPER + '"')
+      + path('M' + n1(x - w * 1.15) + ' ' + n1(y) + ' L' + n1(x + w * 1.15) + ' ' + n1(y) + ' M' + n1(x - w * 0.15) + ' ' + n1(y - w * 0.62) + ' l' + n1(w * 0.3) + ' 0')
+      + dots([[x - r * 0.9, y + r * 0.9], [x - r * 0.3, y + r * 1.6]], r * 0.06) + '</g>';
+  } else if (act === 'tray') {
+    const y = fh[1] - r * 0.05, x0 = r * 1.0, x1 = r * 4.3;
+    s += path('M' + n1(x0) + ' ' + n1(y - r * 0.18) + ' L' + n1(x0) + ' ' + n1(y) + ' L' + n1(x1) + ' ' + n1(y) + ' L' + n1(x1) + ' ' + n1(y - r * 0.18));
+    s += '<g ' + thin + '>'
+      + path('M' + n1(x0 + r * 0.35) + ' ' + n1(y - r * 0.12) + ' l0 ' + n1(-r * 1.1) + ' l' + n1(r * 0.7) + ' 0 l0 ' + n1(r * 1.1), 'fill="' + PAPER + '"')
+      + path('M' + n1(x0 + r * 1.3) + ' ' + n1(y - r * 0.62) + ' q' + n1(r * 0.7) + ' ' + n1(r * 0.95) + ' ' + n1(r * 1.4) + ' 0 Z', 'fill="' + PAPER + '"')
+      + '<circle cx="' + n1(x1 - r * 0.6) + '" cy="' + n1(y - r * 0.55) + '" r="' + n1(r * 0.42) + '" fill="' + PAPER + '"/>'
+      + path('M' + n1(x1 - r * 0.6) + ' ' + n1(y - r * 0.97) + ' l' + n1(r * 0.12) + ' ' + n1(-r * 0.26)) + '</g>';
+  } else if (act === 'hearts') {
+    s += '<g ' + thin + '>' + heart(r * 1.9, a.cy - r * 2.0, r * 0.5) + heart(r * 2.9, a.cy - r * 0.7, r * 0.38) + heart(-r * 2.0, a.cy - r * 2.4, r * 0.42) + heart(r * 0.6, a.cy - r * 3.5, r * 0.34) + '</g>';
+  }
+  return s;
+}
+// A chain of office, worn over the shoulders.
+function insignia(r, shY, sw) {
+  const thin = 'stroke-width="' + n1(sw * 0.75) + '"', py = shY + r * 1.95;
+  return '<g ' + thin + '>'
+    + path('M' + n1(-r * 0.95) + ' ' + n1(shY - r * 0.1) + ' Q' + n1(-r * 0.7) + ' ' + n1(py - r * 0.2) + ' 0 ' + n1(py - r * 0.35) + ' Q' + n1(r * 0.7) + ' ' + n1(py - r * 0.2) + ' ' + n1(r * 0.95) + ' ' + n1(shY - r * 0.1), 'stroke-dasharray="' + n1(r * 0.16) + ' ' + n1(r * 0.13) + '" stroke-width="' + n1(sw * 1.9) + '"')
+    + '<circle cx="0" cy="' + n1(py + r * 0.3) + '" r="' + n1(r * 0.78) + '" fill="' + PAPER + '"/>' + star(0, py + r * 0.3, r * 0.52)
+    + path('M' + n1(-r * 1.25) + ' ' + n1(shY - r * 0.05) + ' l' + n1(r * 0.6) + ' ' + n1(-r * 0.12) + ' M' + n1(-r * 1.2) + ' ' + n1(shY + r * 0.02) + ' l' + n1(-r * 0.1) + ' ' + n1(r * 0.4) + ' M' + n1(-r * 0.98) + ' ' + n1(shY + r * 0.0) + ' l' + n1(-r * 0.06) + ' ' + n1(r * 0.42)
+      + ' M' + n1(r * 1.25) + ' ' + n1(shY - r * 0.05) + ' l' + n1(-r * 0.6) + ' ' + n1(-r * 0.12) + ' M' + n1(r * 1.2) + ' ' + n1(shY + r * 0.02) + ' l' + n1(r * 0.1) + ' ' + n1(r * 0.4) + ' M' + n1(r * 0.98) + ' ' + n1(shY + r * 0.0) + ' l' + n1(r * 0.06) + ' ' + n1(r * 0.42))
+    + '</g>';
+}
+
+// A whole figure, facing right, feet at (0,0). r = head radius. act = a drawn stage direction, or ''.
+function figureParts(who, pose, r, styleName, look, act) {
+  const st = STYLES[styleName], c = CAST[who], sw = r * st.sw * 2;
+  const rand = mulberry32(hash(who + '/' + pose + '/' + styleName));
+  const leg = r * 3.5 * c.tall, torso = r * 2.9 * c.tall;
+  const hipY = -leg, neckY = hipY - torso, cy = neckY - r, shY = neckY + r * 0.55;
+  const amp = r * st.wob;
+  let s = '';
+  s += '<path d="' + limb([[0, neckY], [0, hipY]], rand, amp) + '"/>';
+  s += '<path d="' + limb([[0, hipY], [-r * 0.95, 0]], rand, amp) + ' l' + n1(r * 0.75) + ' ' + n1(r * 0.05) + '"/>';
+  s += '<path d="' + limb([[0, hipY], [r * 0.85, 0]], rand, amp) + ' l' + n1(r * 0.75) + ' ' + n1(r * 0.05) + '"/>';
+  const p = POSES[pose] || POSES.stand;
+  for (const arm of [p.b, p.f]) s += '<path d="' + limb([[0, shY], [arm[0][0] * r, shY + arm[0][1] * r], [arm[1][0] * r, shY + arm[1][1] * r]], rand, amp) + '"/>';
+  if (act === 'insignia') s += insignia(r, shY, sw);
+  s += headParts(who, cy, r, sw, st, rand, look, act);
+  const crownY = cy - r * (who === 'bun' ? 2.62 : who === 'brush' ? 2.2 : 1.12), crownX = who === 'bun' ? -r * 0.22 : 0;
+  s += propsFor(act, { r, cy, shY, sw, fh: [p.f[1][0] * r, shY + p.f[1][1] * r], crownX, crownY });
+  let top = cy - r * 2.5;
+  if (act === 'martini') top = crownY - r * 3.0;
+  if (act === 'hearts') top = cy - r * 4.2;
+  if (pose === 'up') top = Math.min(top, shY - r * 2.6);
+  return { svg: s, top, sw };
+}
+function headParts(who, cy, r, sw, st, rand, look, act) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3, rr = r * (1 + (rand() - 0.5) * 0.05); pts.push([rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  let s = '';
+  if (act === 'mouthfull') s += '<circle cx="' + n1(r * 0.78) + '" cy="' + n1(cy + r * 0.40) + '" r="' + n1(r * 0.58) + '" fill="' + PAPER + '"/>';
+  s += '<path d="' + spline(pts, true) + '" fill="' + PAPER + '"/>';
+  s += HAIR[who](cy, r, sw, rand);
+  if (st.eyes) {
+    const out = look === 'out';
+    const ex = out ? -r * 0.24 : r * 0.22, gap = r * 0.48, ey = cy + (who === 'brush' ? r * 0.10 : r * 0.02) + (out ? r * 0.06 : 0);
+    s += '<circle cx="' + n1(ex) + '" cy="' + n1(ey) + '" r="' + n1(r * 0.105) + '" fill="' + INK + '" stroke="none"/>';
+    s += '<circle cx="' + n1(ex + gap) + '" cy="' + n1(ey) + '" r="' + n1(r * 0.105) + '" fill="' + INK + '" stroke="none"/>';
+  }
+  // mouths: only when a direction calls for one
+  const mx = r * 0.36, my = cy + r * 0.40, thin = 'stroke-width="' + n1(sw * 0.62) + '"';
+  if (act === 'grin') {
+    s += '<g ' + thin + '>' + path('M' + n1(mx - r * 0.70) + ' ' + n1(my - r * 0.20) + ' Q' + n1(mx + r * 0.0) + ' ' + n1(my + r * 0.85) + ' ' + n1(mx + r * 0.58) + ' ' + n1(my - r * 0.30) + ' Z', 'fill="' + PAPER + '"')
+      + path('M' + n1(mx - r * 0.5) + ' ' + n1(my + r * 0.1) + ' L' + n1(mx + r * 0.42) + ' ' + n1(my + r * 0.03)) + '</g>';
+  } else if (act === 'tongue') {
+    s += '<g ' + thin + '>' + path('M' + n1(mx - r * 0.45) + ' ' + n1(my - r * 0.02) + ' L' + n1(mx + r * 0.5) + ' ' + n1(my - r * 0.08))
+      + path('M' + n1(mx - r * 0.12) + ' ' + n1(my - r * 0.03) + ' q' + n1(-r * 0.06) + ' ' + n1(r * 0.85) + ' ' + n1(r * 0.26) + ' ' + n1(r * 0.85) + ' q' + n1(r * 0.3) + ' 0 ' + n1(r * 0.24) + ' ' + n1(-r * 0.88), 'fill="' + PAPER + '"')
+      + path('M' + n1(mx + r * 0.14) + ' ' + n1(my + r * 0.08) + ' l0 ' + n1(r * 0.45)) + '</g>';
+  } else if (act === 'drool') {
+    const dx = mx + r * 0.3, dy = my + r * 0.14;
+    s += '<g ' + thin + '>' + path('M' + n1(mx - r * 0.3) + ' ' + n1(my) + ' q' + n1(r * 0.3) + ' ' + n1(r * 0.26) + ' ' + n1(r * 0.62) + ' 0')
+      + path('M' + n1(dx) + ' ' + n1(dy) + ' l0 ' + n1(r * 0.8) + ' m0 ' + n1(r * 0.3) + ' q' + n1(-r * 0.36) + ' ' + n1(r * 0.62) + ' 0 ' + n1(r * 0.78) + ' q' + n1(r * 0.36) + ' ' + n1(-r * 0.16) + ' 0 ' + n1(-r * 0.78), 'fill="' + PAPER + '"') + '</g>';
+  } else if (act === 'mouthfull') {
+    s += dots([[r * 1.25, cy + r * 0.95], [r * 1.0, cy + r * 1.35]], r * 0.06);
+  } else if (act === 'monocle') {
+    const lx = r * 0.42, ly = cy - r * 0.10, lr = r * 0.46;
+    s += '<circle cx="' + n1(lx) + '" cy="' + n1(ly) + '" r="' + n1(lr) + '" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>'
+      + '<g ' + thin + '>' + path('M' + n1(lx - lr * 0.45) + ' ' + n1(ly + lr * 0.05) + ' q' + n1(lr * 0.1) + ' ' + n1(-lr * 0.5) + ' ' + n1(lr * 0.55) + ' ' + n1(-lr * 0.5))
+      + path('M' + n1(lx + lr * 0.35) + ' ' + n1(ly + lr * 0.94) + ' C' + n1(lx + r * 0.75) + ' ' + n1(cy + r * 1.5) + ' ' + n1(r * 0.85) + ' ' + n1(cy + r * 2.45) + ' ' + n1(r * 0.04) + ' ' + n1(cy + r * 2.85)) + '</g>';
+  }
+  return s;
+}
+// Head and shoulders only.
+function bustParts(who, r, look, act) {
+  const st = STYLES.heads, sw = r * st.sw * 2, rand = mulberry32(hash(who + '/bust'));
+  const cy = -r * 1.95;
+  let s = '<path d="' + spline([[-r * 1.55, 0], [-r * 1.05, -r * 0.55], [0, -r * 0.78], [r * 1.05, -r * 0.55], [r * 1.55, 0]], false) + '"/>';
+  s += '<path d="M0 ' + n1(-r * 0.95) + ' L0 ' + n1(-r * 0.78) + '"/>';
+  const mouthAct = ['grin', 'tongue', 'drool', 'mouthfull'].includes(act) ? act : '';
+  s += headParts(who, cy, r, sw, st, rand, look, mouthAct);
+  if (!mouthAct) s += '<path d="M' + n1(r * 0.28) + ' ' + n1(cy + r * 0.50) + ' q' + n1(r * 0.2) + ' ' + n1(r * 0.07) + ' ' + n1(r * 0.4) + ' 0" stroke-width="' + n1(sw * 0.6) + '"/>';
+  return { svg: s, sw };
+}
+const G = (inner, x, y, face, sw) => '<g transform="translate(' + n1(x) + ' ' + n1(y) + ') scale(' + (face < 0 ? -1 : 1) + ' 1)" stroke-width="' + n1(sw) + '">' + inner + '</g>';
+const SVG_ATTRS = 'fill="none" stroke="' + INK + '" stroke-linecap="round" stroke-linejoin="round"';
+
+// ---- things that stand in the panel rather than on a person ----
+function clockSvg(x, y, R, sw) {
+  let s = '<g stroke-width="' + n1(sw * 0.7) + '"><circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(R) + '" fill="' + PAPER + '"/>';
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s += path('M' + n1(x + R * 0.82 * Math.sin(a)) + ' ' + n1(y - R * 0.82 * Math.cos(a)) + ' L' + n1(x + R * 0.95 * Math.sin(a)) + ' ' + n1(y - R * 0.95 * Math.cos(a))); }
+  const h = (11 + 35 / 60) * Math.PI / 6, m = 35 * Math.PI / 30;
+  return s + path('M' + n1(x) + ' ' + n1(y) + ' L' + n1(x + R * 0.48 * Math.sin(h)) + ' ' + n1(y - R * 0.48 * Math.cos(h)) + ' M' + n1(x) + ' ' + n1(y) + ' L' + n1(x + R * 0.72 * Math.sin(m)) + ' ' + n1(y - R * 0.72 * Math.cos(m))) + '</g>';
+}
+function tvSvg(x, ground, sw) {
+  const w = 40, h = 29, y = ground - 30 - h;
+  let s = '<g stroke-width="' + n1(sw * 0.85) + '">';
+  s += path('M' + n1(x - 13) + ' ' + n1(ground) + ' L' + n1(x - 8) + ' ' + n1(ground - 30) + ' M' + n1(x + 13) + ' ' + n1(ground) + ' L' + n1(x + 8) + ' ' + n1(ground - 30) + ' M' + n1(x - 15) + ' ' + n1(ground - 30) + ' L' + n1(x + 15) + ' ' + n1(ground - 30));
+  s += '<rect x="' + n1(x - w / 2) + '" y="' + n1(y) + '" width="' + w + '" height="' + h + '" rx="5" fill="' + PAPER + '"/>';
+  s += '<rect x="' + n1(x - w / 2 + 4) + '" y="' + n1(y + 4) + '" width="' + (w - 15) + '" height="' + (h - 8) + '" rx="3" stroke-width="' + n1(sw * 0.6) + '"/>';
+  s += dots([[x + w / 2 - 6, y + 9], [x + w / 2 - 6, y + 17]], 1.5);
+  s += path('M' + n1(x - 3) + ' ' + n1(y) + ' L' + n1(x - 12) + ' ' + n1(y - 13) + ' M' + n1(x + 3) + ' ' + n1(y) + ' L' + n1(x + 11) + ' ' + n1(y - 12));
+  // a small, dim sun on the screen
+  const sx = x - w / 2 + 4 + (w - 15) / 2, sy = y + h / 2;
+  s += '<g stroke-width="' + n1(sw * 0.45) + '" stroke="' + QUIET + '"><circle cx="' + n1(sx) + '" cy="' + n1(sy) + '" r="3.4"/>';
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += path('M' + n1(sx + 5 * Math.cos(a)) + ' ' + n1(sy + 5 * Math.sin(a)) + ' L' + n1(sx + 7 * Math.cos(a)) + ' ' + n1(sy + 7 * Math.sin(a))); }
+  return s + '</g></g>';
+}
+
+// A conker on its string: dark nut with its pale patch, a knot underneath, the string trailing up behind it as it falls.
+function conkerSvg(x, y, R, sw, rand) {
+  const len = R * (3.6 + rand() * 2.2), sway = (rand() - 0.35) * R * 1.6;
+  let s = path('M' + n1(x) + ' ' + n1(y - R * 0.7) + ' c' + n1(sway) + ' ' + n1(-len * 0.35) + ' ' + n1(-sway * 0.8) + ' ' + n1(-len * 0.7) + ' ' + n1(sway * 0.5) + ' ' + n1(-len), 'stroke-width="' + n1(sw * 0.45) + '"');
+  s += '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(R) + '" fill="' + INK + '" stroke-width="' + n1(sw * 0.4) + '"/>';
+  s += '<ellipse cx="' + n1(x - R * 0.22) + '" cy="' + n1(y - R * 0.42) + '" rx="' + n1(R * 0.5) + '" ry="' + n1(R * 0.3) + '" fill="' + PAPER + '" stroke="none" transform="rotate(-18 ' + n1(x) + ' ' + n1(y) + ')"/>';
+  s += path('M' + n1(x) + ' ' + n1(y + R) + ' l' + n1(R * 0.18) + ' ' + n1(R * 0.62), 'stroke-width="' + n1(sw * 0.45) + '"') + dots([[x + R * 0.05, y + R * 1.12]], R * 0.2);
+  return s;
+}
+// A fall of them across the whole panel, kept clear of the people (keep = boxes [x0, y0, x1, y1]).
+function conkerRain(W, H, ground, keep, sw, seed) {
+  const rand = mulberry32(hash('conkers/' + seed)), placed = [];
+  let s = '';
+  for (let tries = 0; tries < 400 && placed.length < 17; tries++) {
+    const x = 12 + rand() * (W - 24), y = 10 + rand() * (ground - 22);
+    if (keep.some((k) => x > k[0] && x < k[2] && y > k[1] && y < k[3])) continue;
+    if (placed.some((q) => Math.abs(q[0] - x) < 26 && Math.abs(q[1] - y) < 30)) continue;
+    placed.push([x, y]);
+    s += conkerSvg(x, y, 4.4 + rand() * 1.3, sw, rand);
+  }
+  return s;
+}
+
+// ---- strips ----
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Marks in a line: ~~struck~~ and *said with a raised eyebrow* (italics).
+const say = (t) => esc(t).replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+// A beat whose words are held back from the proof: shown as a bracketed note, not as speech.
+const words = (b, style) => b.held ? '<p class="say held"' + (style ? ' style="' + style + '"' : '') + '>[' + esc(b.held) + ']</p>' : '<p class="say"' + (style ? ' style="' + style + '"' : '') + '>' + say(b.text) + '</p>';
+
+function poseFor(beat, speaking) {
+  if (beat.act && ACT_POSE[beat.act]) return ACT_POSE[beat.act];
+  if (!speaking) return 'stand';
+  const t = beat.text.trim();
+  if (/\?[”’"')\s]*$/.test(t)) return 'shrug';
+  if (/![”’"')\s]*$/.test(t)) return 'point';
+  return 'tell';
+}
+// strip: { cast: [who…], beats: [{who, text, act, dir}], scene: {clock, tv} }
+function stripFull(strip, styleName) {
+  const cast = strip.cast, n = cast.length, r = 14.5, W = 330;
+  const xs = n === 3 ? [52, 165, 278] : [86, 244];
+  let out = '';
+  strip.beats.forEach((b, i) => {
+    const si = cast.indexOf(b.who);
+    const figs = cast.map((who, k) => {
+      const speaking = k === si;
+      const act = speaking && DRAWN.includes(b.act) ? b.act : '';
+      return figureParts(who, speaking ? poseFor(b, true) : 'stand', r, styleName, 'at', act);
+    });
+    const face = cast.map((who, k) => k === 0 ? 1 : k === n - 1 ? -1 : (si < k ? -1 : 1));
+    const need = Math.max(...figs.map((f) => -f.top)) + 6 + 20;
+    const H = Math.max(b.fx === 'conkers' ? 214 : 184, Math.ceil(need)), ground = H - 6;
+    const sp = figs[si], sx = xs[si], topY = ground + sp.top;
+    const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
+    const rand = mulberry32(hash('tail' + i + b.who));
+    const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, topY - 5)]], rand, 2.2);
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
+    if (b.fx === 'conkers') {
+      const keep = figs.map((f, k) => [xs[k] - 44, ground + f.top - 6, xs[k] + 44, H]);
+      keep.push([sx + lean * 9 - 16, 0, sx + lean * 9 + 16, Math.max(8, topY)]);   // the speech tail
+      svg += conkerRain(W, H, ground, keep, sp.sw, strip.no + '/' + i);
+    }
+    svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
+    if (strip.scene && strip.scene.tv) svg += tvSvg(165, ground, sp.sw);
+    figs.forEach((f, k) => { svg += G(f.svg, xs[k], ground, face[k], f.sw); });
+    svg += '</svg>';
+    const align = si === 0 ? 'flex-start' : si === n - 1 ? 'flex-end' : 'center';
+    out += '<div class="beat">' + words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : '')) + svg;
+    if (b.dir && !DRAWN.includes(b.act) && !b.fx) out += '<p class="dir">(' + esc(b.dir) + ')</p>';   // a direction the drawing does not know yet is printed, so nothing is lost silently
+    out += '</div>';
+  });
+  return out;
+}
+function stripHeads(strip) {
+  let out = '';
+  strip.beats.forEach((b) => {
+    const left = strip.cast.indexOf(b.who) === 0, bust = bustParts(b.who, 15, 'at', b.act);
+    const av = '<svg role="img" aria-label="' + CAST[b.who].name + '" viewBox="0 0 78 82" style="width:78px;height:82px;flex:none" ' + SVG_ATTRS + '>' + G(bust.svg, left ? 42 : 36, 78, left ? 1 : -1, bust.sw) + '</svg>';
+    const p = '<div style="flex:1 1 0;min-width:0;padding-top:14px">' + words(b, 'max-width:none') + (b.dir ? '<p class="dir" style="text-align:left">(' + esc(b.dir) + ')</p>' : '') + '</div>';
+    out += '<div class="beat row" style="' + (left ? 'padding-right:26px' : 'padding-left:26px') + '">' + (left ? av + p : p + av) + '</div>';
+  });
+  return out;
+}
+function strip(data, styleName) { return styleName === 'heads' ? stripHeads(data) : stripFull(data, styleName); }
+// The site's mark: a wonky stroke of yellow highlighter.
+function mark(w, h) {
+  return '<svg aria-hidden="true" viewBox="0 0 60 16" style="width:' + w + 'px;height:' + h + 'px;flex:none"><path d="M3 9.5 C12 6.5 22 11 31 8 C40 5.5 49 10 57 7" fill="none" stroke="' + MARK + '" stroke-width="9" stroke-linecap="round"/></svg>';
+}
+const Draw = { strip, mark, CAST, STYLES, INK, PAPER, QUIET, MARK };
+if (typeof module !== 'undefined' && module.exports) module.exports = Draw;
+if (typeof window !== 'undefined') window.Draw = Draw;
+})();

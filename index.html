@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Becky Sharp’s Diary</title>
+<meta name="description" content="Becky Sharp’s Diary. A webcomic.">
+<meta name="robots" content="noindex">
+<style>
+:root { --ink: #1c1b19; --paper: #fbfaf5; --quiet: #6b6860; --rule: #d9d6cc; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* one strip */
+.page { max-width: 430px; margin: 0 auto; padding: 22px 30px 34px; display: flex; flex-direction: column; gap: 18px; min-height: 100vh; }
+.masthead { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--quiet); }
+.name { display: flex; align-items: center; gap: 7px; color: var(--ink); }
+h1 { margin: 0; font-size: 23px; font-weight: 400; line-height: 1.2; }
+.strip { display: flex; flex-direction: column; gap: 16px; }
+.beat { display: flex; flex-direction: column; gap: 4px; }
+.say { margin: 0; font-size: 18px; line-height: 1.36; max-width: 88%; overflow-wrap: break-word; }
+.dir { margin: 0; font-size: 13px; font-style: italic; color: var(--quiet); text-align: center; }
+.credit { margin: 0; font-size: 13px; line-height: 1.4; color: var(--quiet); }
+.foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.nav { padding-top: 6px; display: flex; justify-content: space-between; font-size: 16px; }
+.nav button, .quiet-link { min-height: 44px; min-width: 44px; text-decoration: underline; text-underline-offset: 0.18em; }
+.nav button:disabled { color: var(--rule); text-decoration: none; cursor: default; }
+.quiet-link { align-self: center; font-size: 13px; color: var(--quiet); }
+
+/* every strip */
+.all { max-width: 430px; margin: 0 auto; padding: 22px 30px 40px; }
+.all .masthead { margin-bottom: 20px; }
+.all ol { margin: 0; padding: 0; list-style: none; }
+.all li { border-top: 1px solid var(--rule); }
+.all li button { width: 100%; min-height: 46px; padding: 8px 0; display: flex; gap: 12px; align-items: baseline; text-align: left; font-size: 17px; }
+.all li .n { flex: none; width: 2.1em; color: var(--quiet); font-size: 14px; text-align: right; }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <div class="masthead"><span class="name" id="name"></span><span id="no"></span></div>
+  <h1 id="title"></h1>
+  <div class="strip" id="strip" aria-live="polite"></div>
+  <p class="credit" id="credit" hidden></p>
+  <div class="foot">
+    <nav class="nav" aria-label="Strips">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="rand">Random</button>
+      <button type="button" id="next">Next</button>
+    </nav>
+    <button type="button" class="quiet-link" id="all-link">All strips</button>
+  </div>
+</main>
+<section class="all" id="all" hidden>
+  <div class="masthead"><span class="name" id="name-all"></span><span>All strips</span></div>
+  <ol id="all-list"></ol>
+</section>
+<script src="draw.js"></script>
+<script src="comic.js"></script>
+</body>
+</html>

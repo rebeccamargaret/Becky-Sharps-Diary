@@ -1,0 +1,120 @@
+'use strict';
+// comic.js: reads strips.txt, turns it into strips, and shows one at a time.
+//
+// strips.txt, in short:
+//   a title line, then one line per thing said:   Brush: ...   Bun (stage direction): ...   Pony: ...
+//   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall
+//                     Held: ...     (keeps the strip's number but does not show it yet)
+//   a blank line between strips. Lines starting with # are ignored. Strips are numbered in file order.
+//   In a line, *this* is set in italics and ~~this~~ is struck through.
+(function () {
+  // What a stage direction makes the drawing do. First match wins. Anything else is printed as a small stage note.
+  const ACTS = [[/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
+    [/arms (sky|up)/i, 'up'], [/drool/i, 'drool'], [/tongue/i, 'tongue'], [/insignia|chain of office/i, 'insignia'], [/\btray\b/i, 'tray'],
+    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts']];
+  const FX = [[/conker/i, 'conkers']];
+  const first = (list, d) => { for (const [rx, v] of list) if (rx.test(d)) return v; return ''; };
+  const SPEAKER = /^(brush|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
+
+  function parse(text) {
+    const strips = [];
+    let cur = null;
+    const end = () => { if (cur) { strips.push(cur); cur = null; } };
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+      const line = raw.trim();
+      if (line.startsWith('#')) continue;
+      if (!line) { end(); continue; }
+      let m = SPEAKER.exec(line);
+      if (!cur) {
+        cur = { title: m ? '' : line, beats: [], scene: {}, credit: '', held: false };
+        if (!m) continue;
+      }
+      if (m) {
+        const dir = (m[2] || '').replace(/[\s_]+$/, '').trim();
+        cur.beats.push({ who: m[1].toLowerCase(), dir, act: first(ACTS, dir), fx: first(FX, dir), text: m[3].trim() });
+      } else if ((m = /^source\s*:\s*(.*)$/i.exec(line))) {
+        cur.credit = cur.credit ? cur.credit + '. ' + m[1].trim() : m[1].trim();
+      } else if ((m = /^scene\s*:\s*(.*)$/i.exec(line))) {
+        if (/clock/i.test(m[1])) cur.scene.clock = true;
+        if (/\btv\b|television/i.test(m[1])) cur.scene.tv = true;
+      } else if (/^held\b/i.test(line)) {
+        cur.held = true;
+      } else if (/^(note|check)\s*:/i.test(line)) {
+        // a private-looking line: not shown on the page (it is still readable in the file itself)
+      } else if (cur.beats.length) {
+        const b = cur.beats[cur.beats.length - 1];   // a line with no name carries on what was being said
+        b.text = (b.text + ' ' + line).trim();
+      }
+    }
+    end();
+    strips.forEach((s, i) => {
+      s.no = i + 1;
+      s.title = s.title.replace(/ ♪/g, '\u00a0♪').replace(/♥ /g, '♥\u00a0');   // keep the little signs with their words
+      const cast = [];
+      for (const b of s.beats) if (!cast.includes(b.who)) cast.push(b.who);
+      if (cast.length === 1) cast.push(cast[0] !== 'brush' ? 'brush' : 'bun');
+      s.cast = cast;
+      if (s.beats.some((b) => b.act === 'tv')) s.scene.tv = true;
+      if (!s.beats.length) s.held = true;   // a title with nothing under it is not a strip yet
+    });
+    return strips;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { parse }; return; }
+
+  const $ = (id) => document.getElementById(id);
+  const STYLE = 'pen';
+  const state = { no: 0, view: 'strip' };
+  let strips = [], shown = [];   // shown = the numbers a reader can see (held ones are skipped)
+
+  const mark = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  const plain = (t) => t.replace(/~~|\*/g, '');
+  function readHash() {
+    const h = location.hash.replace('#', '');
+    if (h === 'all') return { view: 'all' };
+    const m = /^strip-(\d+)$/.exec(h);
+    return m && shown.includes(+m[1]) ? { view: 'strip', no: +m[1] } : null;
+  }
+  function setHash() {
+    const want = state.view === 'all' ? '#all' : '#strip-' + state.no;
+    if (location.hash !== want) { try { history.replaceState(null, '', want); } catch (e) { location.hash = want; } }
+  }
+  function render() {
+    const all = state.view === 'all';
+    $('page').hidden = all; $('all').hidden = !all;
+    if (!all) {
+      const s = strips[state.no - 1], at = shown.indexOf(state.no);
+      $('name').innerHTML = Draw.mark(30, 9) + '<span>Becky Sharp’s Diary</span>';
+      $('no').textContent = 'No. ' + s.no;
+      $('title').innerHTML = mark(s.title);
+      $('strip').innerHTML = Draw.strip(s, STYLE);
+      $('credit').hidden = !s.credit; $('credit').textContent = s.credit;
+      $('prev').disabled = at === 0; $('next').disabled = at === shown.length - 1;
+      document.title = (s.title ? plain(s.title) + ' · ' : '') + 'Becky Sharp’s Diary';
+    } else document.title = 'All strips · Becky Sharp’s Diary';
+    setHash();
+  }
+  function go(no) { state.view = 'strip'; state.no = no; render(); window.scrollTo(0, 0); }
+  const step = (d) => { const at = shown.indexOf(state.no) + d; if (at >= 0 && at < shown.length) go(shown[at]); };
+
+  $('prev').addEventListener('click', () => step(-1));
+  $('next').addEventListener('click', () => step(1));
+  $('rand').addEventListener('click', () => { let n = state.no; while (shown.length > 1 && n === state.no) n = shown[Math.floor(Math.random() * shown.length)]; go(n); });
+  $('all-link').addEventListener('click', () => { state.view = 'all'; render(); window.scrollTo(0, 0); });
+  $('all-list').addEventListener('click', (e) => { const b = e.target.closest('button[data-no]'); if (b) go(+b.dataset.no); });
+  addEventListener('keydown', (e) => {
+    if (state.view !== 'strip' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+  });
+  addEventListener('hashchange', () => { const h = readHash(); if (h) { Object.assign(state, h); render(); } });
+
+  fetch('strips.txt', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((text) => {
+    strips = parse(text);
+    shown = strips.filter((s) => !s.held).map((s) => s.no);
+    if (!shown.length) throw new Error('no strips');
+    $('all-list').innerHTML = shown.slice().reverse().map((no) => '<li><button type="button" data-no="' + no + '"><span class="n">' + no + '</span><span>' + (mark(strips[no - 1].title) || 'untitled') + '</span></button></li>').join('');
+    $('name-all').innerHTML = Draw.mark(30, 9) + '<span>Becky Sharp’s Diary</span>';
+    state.no = shown[shown.length - 1];   // open on the newest, like any diary
+    const h = readHash(); if (h) Object.assign(state, h);
+    render();
+  }).catch(() => { $('title').textContent = 'The strips could not be loaded.'; });
+})();

@@ -1,0 +1,173 @@
+# Becky Sharp’s Diary: the strips. Everything in this file is public.
+#
+# To add a strip, go to the end and write:
+#   a title
+#   Brush: what he says
+#   Bun (what she is doing): what she says
+#   Source: who wrote it, and where
+# Leave a blank line between strips. They are numbered in this order, so add new ones at the end.
+# *stars* set italics. ~~two tildes~~ strike through. Lines starting with # are ignored.
+
+time lords
+Scene: clock on the wall
+Brush: Britain and Ireland had separate time zones until October 1916. Ireland’s time zone was called Dunsink time and it was 25 minutes behind Greenwich Mean Time.
+Bun: China has only One time zone.
+
+deep dive
+Brush: The River Tyburn is buried under London. The development of Mayfair in the 1700s buried parts of the river and by the 1830s, the Tyburn was underground up to Primrose Hill.
+Bun: “You can bury them deep under, sir; you can bind them in tunnels, but in the end where a river has been, a river will always be”
+Source: London Museum, “Lost rivers: The Tyburn”. Bun’s line: Dorothy L. Sayers and Jill Paton Walsh, Thrones, Dominations (1998), p. 313
+
+grandiloquence
+Brush: “If his conversation was for sale, I should ruin myself.”
+Bun: I assume you are talking about Napoleon’s foreign minister, Talleyrand. Contemporaries described his smile as “paralyzing.”
+Bun (grinning ear to ear): Hey stop moving around while I speak to you.
+Source: The Generalist; the remark is Madame de Staël’s
+
+puncture wounds
+Brush: Decoy tanks were used in WW2 by the allies to confuse the enemy on location and numbers. Largest confirmed single deployment was 148 British inflatable tanks in September 1944
+Bun: Fabric over a rubber tube skeleton. Apparently they deflated Very quickly.
+Source: Wikipedia, “Dummy tank”
+
+order of magnificence
+Brush: 1. Empress. 2. Lady of Bright Deportment. 3. Lady of Handsome Fairness. 4. Lady of Youthful Fairness. 5. Lady of Splendid Countenance. 6. Lady of Complete Deportment. 7. Lady of Beauty. 8. Lady of Gentleness. 9. Learned Lady.
+Bun: Where did you find that Ordered list of Chinese imperial concubines? I’ve been looking for it.
+Source: Wikipedia, “Imperial Chinese harem system” (Han dynasty ranks)
+
+monkey business
+Brush: At a Balinese cliffside temple, a group of criminals is running a long run scam operation. They steal dozens of phones, wallets and other valuables from tourists in broad daylight and exchange them for mangos.
+Bun: The monkeys can distinguish between objects we highly value (smartphones, prescription glasses, wallets) and those we don’t (hats, flip flops, hair clips) and will barter accordingly.
+Pony: I actually really care about this scrunchy.
+Source: The Wall Street Journal, Hannah Miao
+
+global cooling
+Brush: A study suggests that there are six specific traits that these people tend to have in common: Cool people are largely perceived to be extroverted, hedonistic, powerful, adventurous, open and autonomous.
+Bun (holding martini, one balancing on head): Hedonistic I think Very easy to over index on…
+Source: The New York Times, Christina Caron
+
+dimsun
+Brush: It’s much easier to artificially dim the sun than most people imagine.
+Bun: Can you tune up the brightness again?
+Source: Ben James, “Someone is going to dim the sun, and it will be soon”
+
+classic
+Brush: The word television contains both Greek ‘tele’ and latin ‘vision’
+Bun: The word “oxymoron” is itself an oxymoron. It comes from the Greek words “oxy” (sharp) and “moron” (dull).
+
+crumbs
+Brush: As little as 50 years ago, feminism was bitterly opposed by mainstream media. The New York Times depicted feminists as wild radicals, killjoys, fixated by oppression, unable to understand humour, art and emotions. …”
+Bun (eating): This cookie was made by a feminist. It’s so delicious I could cry.
+Source: Alice Evans, “How do Radical Ideas Go Mainstream?”, The Great Gender Divergence
+
+state of cat
+Brush: There was an official consultation with Battersea dogs and cats home to see if Larry the Downing Street cat should have a companion. It was decided, officially, that he would not stand for the competition.
+Bun: Larry is the only formal state cat in the world, with an official title ‘Chief Mouser to the Cabinet Office’. There can be only one.
+Source: Cassian Horowitz, on LinkedIn
+
+level with me
+Brush: In 2020 a personality-based quiz by Britain’s education department advised many job-seekers to become lock-keepers, *just missing the canal boom of the 18th century*.
+Bun: I’m not letting your barge through until you are more respectful.
+Source: The Economist
+
+isn’t she iconic?
+Brush: Nigella suggests we have a font all in italics, called ‘ironics’
+Held: Bun’s line to come
+
+have you come far?
+Brush: I know where you’re coming from.
+Bun: Meaning ‘I understand you’, or ‘I can see through the prejudices of your approach?’
+
+♥ conkers all
+Brush: Organisers of the World Conker Championships hope to have avoided cancelling it after the hot, dry summer caused conkers to drop from their trees early
+Bun (love hearts, in a rain of conkers on strings): Organiser now confident contest will go ahead as received emails from people around the country looking to supply
+Source: BBC News, Andrea Pluck, Northamptonshire
+
+rock the cradle
+Brush: One night my son he asked for the CD with the song “Snap my Picture” and I had no clue until he sang a bit of it for me: “take my picture...snap my picture”
+Bun: So he happily went to sleep listening to Smack My Bitch Up?
+Source: YouTube @americandevo
+
+would a train by any other name?
+Brush: Network Rail gears up for Autumn as ‘Ctrl Alt Deleaf’ takes to the tracks
+Bun (arms skywards): May this tradition of letting the public decide last for a thousand years
+Source: Network Rail media centre
+
+sister acts
+Brush: Rupert Murdoch once asked his daughter to walk down the hall and fire her brother. She did it. Gosh, could sibling rivalry get Any worse?
+Bun: I dunno…I’m just reading about a woman who bought 4 McDonald’s franchises while her sister only has 3.
+Source: Tina Brown, “Rupert Murdoch’s Poisoned Dynasty”, Fresh Hell, on Gabriel Sherman’s Bonfire of the Murdochs
+
+genz predator
+Brush: Predator: Badlands is set in the future on the creatures’ home planet, and sees us rooting for a runt of the litter named Dek.
+Bun: What if predators… had feelings?
+
+🔥
+Brush: In fact, I would say cooking a great steak is one of the most difficult things you can do in a kitchen… it’s crust walnut-bronze, the fat crisp, deep gold outside and almost jelly-like within...
+Bun (drooling): This feels NSFW
+
+Christmas toasts
+Brush: Fergus Henderson of St John, puts all Christmas lunch into a toastie: turkey, stuffing, sprouts, potatoes, bread sauce and cranberry
+Bun (tongue out): Does he also do a toastie with Christmas pudding, brandy butter and Jersey cream?
+Source: St. JOHN restaurant book, the chapter on the Christmas feast
+
+squad goals
+Brush: Football player Charlie Oatway’s full name is Anthony Philip David Terry Frank Donald Stanley Gerry Gordon Stephen James Oatway.
+Bun: Ah so Both his parents were Queens Park Rangers fans, and decided to give their son the names of QPR’s entire 1973 first-team squad?
+
+blue on blue
+Brush: As John Snagge commentated on the 1949 race: ‘I can’t see who’s in the lead but it’s either Oxford or Cambridge.’
+Bun: The blue team are definitely winning!
+
+fair play
+Brush: Frank Lampard went onto the pitch and swore at the fans! Surely nothing on earth would give him the right to…
+Bun: They called him a shit Stevie Gerrard.
+Source: The Guardian, Championship roundup; match of 20 December 2025
+
+you can see everything
+Brush: Crypto exchange FTX ran glossy magazine ads with Gisele in them focused on retail investors to convince institutions that those dumb counterparties actually existed, so institutions were going to be able to trade with the uninformed public and not just ruthless professionals
+Bun (wearing a monocle): Gisele is the only ruthless professional I can see here
+
+wealth tax
+Brush: There are plenty of ways to get money, including chance, speculation, marriage, inheritance, theft, extortion, fraud, monopoly, graft, lobbying, counterfeiting, and prospecting. Most of the greatest fortunes have probably involved several of these.
+Bun: But I want people to like me…
+Source: Paul Graham, “How to Make Wealth”
+
+whose money is it anyway
+Brush: Ros Altman says the government should require pension funds that wish to receive tax relief to invest around 25% of all new pension contribution into UK growth assets
+Bun: Yeah well, that might help them recognise they are effectively managing public money as well as private.
+Source: Professional Pensions, “Ros Altmann: No taxpayer ‘subsidies’ for UK schemes unless they back Britain”
+
+right side of history
+Brush: So imagine you started a political revolution and just asked a simple question about every policy change you made: “Does this reinforce or overturn our basic cultural messages?” And… Every time the policy or the policy debate pushes culture in what you think is the right direction, just do it.
+Bun: So I just do exactly what I want but make sure I’m wearing a union jack sweater?
+Brush (mouth full): and eating a pork pie…
+Source: Tyler Cowen, “Trumpian policy as cultural policy”, Marginal Revolution; carried by The Free Press
+
+and did those feet, in ancient times ♪
+Brush: Restore Britain’s ancient kingdoms as part of a new federal state!
+Bun (wearing impressive insignia): .. or at least rebrand local authorities to resurface their ancient roots, in lieu of your latest municipal conurbation’s pallid aesthetics.
+Source: “Sovereign Albion: Rebuilding a spiritual foundation for collective progress”, sovereignalbion.com
+
+wrong and right
+Brush: Bentham’s Bulldog says all too many leftists act like to refute a view, you only need to show that it is low-status among their friends. This results in left-wing spaces becoming intellectual monocultures where no one can meaningfully challenge completely bogus views.
+Bun (with lunch tray): You can’t sit with us.
+Source: Bentham’s Bulldog, “The Bluesky Way of Arguing”
+
+everyone looks cute in an apron
+Brush: It is not true that men were richer in 1965 than in 2025. But what is true is that the majority of the economic gains over the past 60 years have Relatively accrued to women rather than to men.
+Bun: So the manosphere is just trying to think of a way to say they favour policies that would make men poorer and women even poorer cos then women would finally be desperate to go out with them? Wouldn’t they be happier learning to bake?
+Source: Matthew Yglesias, “Mailbag: The gender politics of Trumponomics”, Slow Boring
+
+were we even best at tea
+Brush: 20,000 18-34 year olds got surveyed about the G20. Guess which country wins for most trusted government? The UK!
+Bun: Aha! But wait… Where did we come for aggressive self deprecation? I suppose it can’t be hoped we won that one too?
+Source: British Council, Global Perceptions 2025 (survey by Savanta)
+
+cost counting
+Bun: My personal philosophy is… If you can do something for someone else at zero or very little personal cost, why not?!
+Brush: Please can you bring me back a biscuit from the kitchen? One of the chocolate ones?
+Bun: Maybe
+
+do you feel lucky, Bond?
+Brush: Clint Eastwood is no longer with us. You know he was lined up to play our nation’s greatest secret agent after Sean Connery… but he ended up saying no.
+Bun: That sucks. Now James Bond will Never be able to pull off a cowboy hat with black tie.
