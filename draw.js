@@ -131,7 +131,7 @@ const POSES = {
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -179,6 +179,28 @@ function blade(x, y, s, deg, sw) {
   g += '<ellipse cx="' + n1(tx) + '" cy="' + n1(-0.03 * s) + '" rx="' + n1(0.52 * s) + '" ry="' + n1(0.1 * s) + '" fill="' + INK + '" stroke="none"/>' + dots([[tx + 0.78 * s, -0.06 * s], [tx - 0.72 * s, -0.02 * s]], 0.065 * s);
   return g;
 }
+// An ordinary sprung trap lying open on the palm: a steel ring of two jaws with their teeth standing up (the near row dark, the far row pale),
+// a pan in the middle and a spring bar at each end. Centred at (x, y). A chain hangs to the floor (y = 0) from the forward spring, or the back one if side is -1.
+function beartrap(x, y, s, sw, side) {
+  const rx = 1.55 * s, ry = 0.5 * s, n = 6;
+  const row = (sign, lift, fill) => {   // sign -1: far jaw (upper arc); +1: near jaw (lower arc)
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a0 = Math.PI - Math.PI * (i + 0.06) / n, a1 = Math.PI - Math.PI * (i + 0.94) / n, am = Math.PI - Math.PI * (i + 0.5) / n;
+      d += 'M' + n1(x + rx * Math.cos(a0)) + ' ' + n1(y + sign * ry * Math.sin(a0)) + ' L' + n1(x + rx * 0.97 * Math.cos(am)) + ' ' + n1(y + sign * ry * Math.sin(am) - lift) + ' L' + n1(x + rx * Math.cos(a1)) + ' ' + n1(y + sign * ry * Math.sin(a1)) + ' Z ';
+    }
+    return path(d.trim(), 'fill="' + fill + '"');
+  };
+  let g = path('M' + n1(x - rx - 0.62 * s) + ' ' + n1(y + 0.1 * s) + ' L' + n1(x - rx) + ' ' + n1(y) + ' M' + n1(x + rx) + ' ' + n1(y) + ' L' + n1(x + rx + 0.62 * s) + ' ' + n1(y + 0.1 * s), 'stroke-width="' + n1(sw * 1.5) + '"');
+  g += '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(rx) + '" ry="' + n1(ry) + '" fill="' + PAPER + '" stroke-width="' + n1(sw * 1.1) + '"/>';
+  g += row(-1, 0.6 * s, PAPER);
+  g += '<ellipse cx="' + n1(x) + '" cy="' + n1(y + 0.04 * s) + '" rx="' + n1(0.5 * s) + '" ry="' + n1(0.17 * s) + '" fill="' + PAPER + '"/>';
+  g += row(1, 0.78 * s, INK);
+  const d = side < 0 ? -1 : 1, cx = x + d * (rx + 0.62 * s), cy = y + 0.1 * s;
+  g += path('M' + n1(cx) + ' ' + n1(cy) + ' C' + n1(cx + d * 0.55 * s) + ' ' + n1(cy * 0.72) + ' ' + n1(cx - d * 0.4 * s) + ' ' + n1(cy * 0.36) + ' ' + n1(cx + d * 0.15 * s) + ' ' + n1(-0.5 * s), 'stroke-dasharray="' + n1(s * 0.2) + ' ' + n1(s * 0.17) + '" stroke-width="' + n1(sw * 0.95) + '"');
+  g += '<circle cx="' + n1(cx + d * 0.15 * s) + '" cy="' + n1(-0.27 * s) + '" r="' + n1(0.21 * s) + '"/>';
+  return g;
+}
 // A patterned tea cup on its saucer, saucer centred at (x, y); side = which way the handle points (1 forward, -1 back). A wisp of steam.
 function teacup(x, y, s, side, sw) {
   const X = (u) => n1(x + u * s * side), Y = (v) => n1(y + v * s), fine = 'stroke-width="' + n1(sw * 0.36) + '"';
@@ -221,6 +243,8 @@ function propsFor(act, a) {
       + path('M' + n1(x1 - r * 0.6) + ' ' + n1(y - r * 0.97) + ' l' + n1(r * 0.12) + ' ' + n1(-r * 0.26)) + '</g>';
   } else if (act === 'bladecup') {
     s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + teacup(a.bh[0] - r * 0.12, a.bh[1] - r * 0.14, r * 1.12, -1, a.sw) + '</g>';
+  } else if (act === 'trapblade') {
+    s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + beartrap(a.bh[0] - r * 0.5, a.bh[1] - r * 0.6, r * 0.95, a.sw, -1) + '</g>';
   } else if (act === 'hearts') {
     s += '<g ' + thin + '>' + heart(r * 1.9, a.cy - r * 2.0, r * 0.5) + heart(r * 2.9, a.cy - r * 0.7, r * 0.38) + heart(-r * 2.0, a.cy - r * 2.4, r * 0.42) + heart(r * 0.6, a.cy - r * 3.5, r * 0.34) + '</g>';
   }
@@ -332,6 +356,25 @@ function tvSvg(x, ground, sw) {
   return s + '</g></g>';
 }
 
+// A fireplace against the back wall with the fire lit: a low surround in quiet grey so it sits behind the people.
+// The flames are the one thing besides the mark that uses the highlighter yellow.
+function fireSvg(x, ground, sw) {
+  const w = 96, jamb = 13, open = 38, lintel = 12, L = x - w / 2, R = x + w / 2, top = ground - open - lintel;
+  const oL = L + jamb, oR = R - jamb, oT = ground - open, fx = oR - 22, fy = ground - 3, k = 0.82;
+  const c = (dx, dy) => n1(fx + dx * k) + ' ' + n1(fy + dy * k);
+  let s = '<g stroke="' + QUIET + '" stroke-width="' + n1(sw * 0.5) + '">';
+  s += path('M' + n1(L) + ' ' + n1(ground) + ' L' + n1(L) + ' ' + n1(top) + ' L' + n1(R) + ' ' + n1(top) + ' L' + n1(R) + ' ' + n1(ground), 'fill="' + PAPER + '"');
+  s += '<rect x="' + n1(L - 6) + '" y="' + n1(top - 6) + '" width="' + (w + 12) + '" height="6" rx="1.5" fill="' + PAPER + '"/>';
+  s += path('M' + n1(oL) + ' ' + n1(ground) + ' L' + n1(oL) + ' ' + n1(oT + 9) + ' Q' + n1(oL) + ' ' + n1(oT) + ' ' + n1(oL + 9) + ' ' + n1(oT) + ' L' + n1(oR - 9) + ' ' + n1(oT) + ' Q' + n1(oR) + ' ' + n1(oT) + ' ' + n1(oR) + ' ' + n1(oT + 9) + ' L' + n1(oR) + ' ' + n1(ground));
+  s += path('M' + n1(L - 8) + ' ' + n1(ground) + ' L' + n1(R + 8) + ' ' + n1(ground)) + '</g>';
+  s += '<g stroke-width="' + n1(sw * 0.5) + '">';
+  s += path('M' + c(-15, 0) + ' C' + c(-20, -12) + ' ' + c(-11, -16) + ' ' + c(-12, -27) + ' C' + c(-6, -22) + ' ' + c(-5, -18) + ' ' + c(-3, -14) + ' C' + c(-4, -24) + ' ' + c(2, -30) + ' ' + c(1, -38)
+    + ' C' + c(8, -30) + ' ' + c(9, -22) + ' ' + c(7, -15) + ' C' + c(10, -19) + ' ' + c(13, -22) + ' ' + c(12, -28) + ' C' + c(19, -18) + ' ' + c(19, -8) + ' ' + c(15, 0) + ' Z', 'fill="' + MARK + '"');
+  s += path('M' + c(-5, -3) + ' C' + c(-7, -9) + ' ' + c(-1, -12) + ' ' + c(1, -19) + ' C' + c(5, -13) + ' ' + c(7, -9) + ' ' + c(5, -3), 'stroke-width="' + n1(sw * 0.36) + '"');
+  s += path('M' + c(-18, -1) + ' L' + c(16, -6), 'stroke-width="' + n1(sw * 1.3) + '"') + path('M' + c(-15, -6) + ' L' + c(19, -1), 'stroke-width="' + n1(sw * 1.3) + '"');
+  return s + '</g>';
+}
+
 // A conker on its string: dark nut with its pale patch, a knot underneath, the string trailing up behind it as it falls.
 function conkerSvg(x, y, R, sw, rand) {
   const len = R * (3.6 + rand() * 2.2), sway = (rand() - 0.35) * R * 1.6;
@@ -396,7 +439,7 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, topY - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (b.fx === 'conkers') {
@@ -406,6 +449,7 @@ function stripFull(strip, styleName) {
     }
     svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
     if (strip.scene && strip.scene.tv) svg += tvSvg(165, ground, sp.sw);
+    if (strip.scene && strip.scene.fire) svg += fireSvg(n === 3 ? 165 : 272, ground, sp.sw);
     figs.forEach((f, k) => { svg += G(f.svg, xs[k], ground, face[k], f.sw); });
     if (b.fx === 'dim') svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="7" fill="' + INK + '" stroke="none" opacity="0.2"/>';   // the light turned down over the whole frame
     svg += '</svg>';

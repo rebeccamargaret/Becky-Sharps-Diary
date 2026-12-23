@@ -3,13 +3,13 @@
 //
 // strips.txt, in short:
 //   a title line, then one line per thing said:   Spike: ...   Bun (stage direction): ...   Pony: ...   (Brush: still works for Spike)
-//   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall   (or: sun in the sky)
+//   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall   (or: sun in the sky, cosy fire)
 //                     Held: ...     (keeps the strip's number but does not show it yet)
 //   a blank line between strips. Lines starting with # are ignored. Strips are numbered in file order.
 //   In a line, *this* is set in italics and ~~this~~ is struck through.
 (function () {
   // What a stage direction makes the drawing do. First match wins. Anything else is printed as a small stage note.
-  const ACTS = [[/(blade|knife|dagger).*cup|cup.*(blade|knife|dagger)/i, 'bladecup'], [/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
+  const ACTS = [[/(blade|knife|dagger).*cup|cup.*(blade|knife|dagger)/i, 'bladecup'], [/trap.*(blade|knife|dagger)|(blade|knife|dagger).*trap/i, 'trapblade'], [/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
     [/arms (sky|up)/i, 'up'], [/drool/i, 'drool'], [/tongue/i, 'tongue'], [/insignia|chain of office/i, 'insignia'], [/\btray\b/i, 'tray'],
     [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts']];
   const FX = [[/conker/i, 'conkers'], [/\bdim|gone dark|gloom/i, 'dim']];
@@ -40,6 +40,7 @@
         if (/clock/i.test(m[1])) cur.scene.clock = true;
         if (/\bsun\b/i.test(m[1])) cur.scene.sun = true;
         if (/\btv\b|television/i.test(m[1])) cur.scene.tv = true;
+        if (/\bfire\b|fireplace|fireside|hearth/i.test(m[1])) cur.scene.fire = true;
       } else if (/^held\b/i.test(line)) {
         cur.held = true;
       } else if (/^(note|check)\s*:/i.test(line)) {
