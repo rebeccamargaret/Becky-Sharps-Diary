@@ -131,7 +131,7 @@ const POSES = {
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -156,6 +156,43 @@ function star(x, y, s) {
   let d = '';
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = i % 2 ? s * 0.42 : s; d += (i ? ' L' : 'M') + n1(x + R * Math.cos(a)) + ' ' + n1(y + R * Math.sin(a)); }
   return path(d + ' Z', 'fill="' + PAPER + '"');
+}
+// A drop, point up.
+function drop(x, y, s) {
+  return path('M' + n1(x) + ' ' + n1(y - 1.7 * s) + ' C' + n1(x + 1.2 * s) + ' ' + n1(y - 0.2 * s) + ' ' + n1(x + 0.95 * s) + ' ' + n1(y + s) + ' ' + n1(x) + ' ' + n1(y + s)
+    + ' C' + n1(x - 0.95 * s) + ' ' + n1(y + s) + ' ' + n1(x - 1.2 * s) + ' ' + n1(y - 0.2 * s) + ' ' + n1(x) + ' ' + n1(y - 1.7 * s) + ' Z', 'fill="' + INK + '" stroke="none"');
+}
+// A nasty blade held in the fist at (x, y), point down and tilted by deg: barbed back, dark wet tip, drops falling to a small pool at the feet (y = 0).
+function blade(x, y, s, deg, sw) {
+  const q = (u, v) => n1(u * s) + ' ' + n1(v * s);
+  let g = '<g transform="translate(' + n1(x) + ' ' + n1(y) + ') rotate(' + deg + ')">';
+  g += path('M' + q(-0.28, 0.44) + ' L' + q(-0.3, 0.86) + ' L' + q(-0.66, 1.04) + ' L' + q(-0.28, 1.16) + ' L' + q(-0.3, 1.56) + ' L' + q(-0.66, 1.74) + ' L' + q(-0.26, 1.86)
+    + ' Q' + q(-0.22, 2.6) + ' ' + q(0.18, 3.3) + ' Q' + q(0.86, 2.2) + ' ' + q(0.38, 0.44) + ' Z', 'fill="' + PAPER + '"');
+  g += path('M' + q(-0.26, 1.86) + ' Q' + q(-0.12, 1.62) + ' ' + q(0, 1.84) + ' Q' + q(0.12, 2.06) + ' ' + q(0.26, 1.76) + ' Q' + q(0.4, 1.5) + ' ' + q(0.577, 1.89)
+    + ' Q' + q(0.554, 2.695) + ' ' + q(0.18, 3.3) + ' Q' + q(-0.22, 2.6) + ' ' + q(-0.26, 1.86) + ' Z', 'fill="' + INK + '"');
+  g += path('M' + q(0.07, 0.7) + ' L' + q(0.12, 1.4), 'stroke-width="' + n1(sw * 0.36) + '"');
+  g += path('M' + q(-0.8, 0.2) + ' Q' + q(-0.74, 0.4) + ' ' + q(-0.45, 0.4) + ' L' + q(0.45, 0.4) + ' Q' + q(0.74, 0.4) + ' ' + q(0.8, 0.2), 'stroke-width="' + n1(sw * 1.2) + '"');
+  g += path('M' + q(0, -0.6) + ' L' + q(0, 0.32), 'stroke-width="' + n1(sw * 1.8) + '"');
+  g += '<circle cx="0" cy="' + n1(-0.78 * s) + '" r="' + n1(0.19 * s) + '" fill="' + INK + '"/></g>';
+  const t = deg * Math.PI / 180, tx = x + (0.18 * Math.cos(t) - 3.3 * Math.sin(t)) * s, ty = y + (0.18 * Math.sin(t) + 3.3 * Math.cos(t)) * s;
+  g += drop(tx, ty + 0.45 * s, 0.17 * s) + drop(tx - 0.03 * s, ty + 1.15 * s, 0.13 * s);
+  g += '<ellipse cx="' + n1(tx) + '" cy="' + n1(-0.03 * s) + '" rx="' + n1(0.52 * s) + '" ry="' + n1(0.1 * s) + '" fill="' + INK + '" stroke="none"/>' + dots([[tx + 0.78 * s, -0.06 * s], [tx - 0.72 * s, -0.02 * s]], 0.065 * s);
+  return g;
+}
+// A patterned tea cup on its saucer, saucer centred at (x, y); side = which way the handle points (1 forward, -1 back). A wisp of steam.
+function teacup(x, y, s, side, sw) {
+  const X = (u) => n1(x + u * s * side), Y = (v) => n1(y + v * s), fine = 'stroke-width="' + n1(sw * 0.36) + '"';
+  let g = '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(1.02 * s) + '" ry="' + n1(0.17 * s) + '" fill="' + PAPER + '"/>';
+  g += path('M' + X(0.62) + ' ' + Y(-0.94) + ' C' + X(1.32) + ' ' + Y(-1.02) + ' ' + X(1.26) + ' ' + Y(-0.24) + ' ' + X(0.5) + ' ' + Y(-0.36));
+  g += path('M' + X(-0.72) + ' ' + Y(-1.1) + ' C' + X(-0.7) + ' ' + Y(-0.4) + ' ' + X(-0.5) + ' ' + Y(-0.1) + ' ' + X(-0.3) + ' ' + Y(-0.08) + ' L' + X(0.3) + ' ' + Y(-0.08)
+    + ' C' + X(0.5) + ' ' + Y(-0.1) + ' ' + X(0.7) + ' ' + Y(-0.4) + ' ' + X(0.72) + ' ' + Y(-1.1) + ' Z', 'fill="' + PAPER + '"');
+  g += '<ellipse cx="' + n1(x) + '" cy="' + Y(-1.1) + '" rx="' + n1(0.72 * s) + '" ry="' + n1(0.13 * s) + '" fill="' + PAPER + '"/>';
+  let zig = 'M' + X(-0.66) + ' ' + Y(-0.6);
+  for (let i = 1; i <= 8; i++) zig += ' L' + X(-0.66 + 1.32 * i / 8) + ' ' + Y(i % 2 ? -0.86 : -0.6);
+  g += path(zig, fine) + path('M' + X(-0.6) + ' ' + Y(-0.5) + ' Q' + X(0) + ' ' + Y(-0.42) + ' ' + X(0.6) + ' ' + Y(-0.5), fine);
+  g += dots([[x - 0.3 * s, y - 0.29 * s], [x, y - 0.26 * s], [x + 0.3 * s, y - 0.29 * s]], 0.07 * s);
+  g += path('M' + X(-0.05) + ' ' + Y(-1.45) + ' q' + n1(0.3 * s) + ' ' + n1(-0.3 * s) + ' 0 ' + n1(-0.58 * s) + ' q' + n1(-0.3 * s) + ' ' + n1(-0.3 * s) + ' ' + n1(0.04 * s) + ' ' + n1(-0.6 * s), fine);
+  return g;
 }
 function dots(pts, rr) { let s = ''; for (const p of pts) s += '<circle cx="' + n1(p[0]) + '" cy="' + n1(p[1]) + '" r="' + n1(rr) + '" fill="' + INK + '" stroke="none"/>'; return s; }
 
@@ -182,6 +219,8 @@ function propsFor(act, a) {
       + path('M' + n1(x0 + r * 1.3) + ' ' + n1(y - r * 0.62) + ' q' + n1(r * 0.7) + ' ' + n1(r * 0.95) + ' ' + n1(r * 1.4) + ' 0 Z', 'fill="' + PAPER + '"')
       + '<circle cx="' + n1(x1 - r * 0.6) + '" cy="' + n1(y - r * 0.55) + '" r="' + n1(r * 0.42) + '" fill="' + PAPER + '"/>'
       + path('M' + n1(x1 - r * 0.6) + ' ' + n1(y - r * 0.97) + ' l' + n1(r * 0.12) + ' ' + n1(-r * 0.26)) + '</g>';
+  } else if (act === 'bladecup') {
+    s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + teacup(a.bh[0] - r * 0.12, a.bh[1] - r * 0.14, r * 1.12, -1, a.sw) + '</g>';
   } else if (act === 'hearts') {
     s += '<g ' + thin + '>' + heart(r * 1.9, a.cy - r * 2.0, r * 0.5) + heart(r * 2.9, a.cy - r * 0.7, r * 0.38) + heart(-r * 2.0, a.cy - r * 2.4, r * 0.42) + heart(r * 0.6, a.cy - r * 3.5, r * 0.34) + '</g>';
   }
@@ -214,7 +253,7 @@ function figureParts(who, pose, r, styleName, look, act) {
   if (act === 'insignia') s += insignia(r, shY, sw);
   s += headParts(who, cy, r, sw, st, rand, look, act);
   const crownY = cy - r * (who === 'bun' ? 2.62 : who === 'brush' ? 2.2 : 1.12), crownX = who === 'bun' ? -r * 0.22 : 0;
-  s += propsFor(act, { r, cy, shY, sw, fh: [p.f[1][0] * r, shY + p.f[1][1] * r], crownX, crownY });
+  s += propsFor(act, { r, cy, shY, sw, fh: [p.f[1][0] * r, shY + p.f[1][1] * r], bh: [p.b[1][0] * r, shY + p.b[1][1] * r], crownX, crownY });
   let top = cy - r * 2.5;
   if (act === 'martini') top = crownY - r * 3.0;
   if (act === 'hearts') top = cy - r * 4.2;
