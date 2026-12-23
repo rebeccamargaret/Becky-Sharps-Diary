@@ -282,7 +282,8 @@ function figureParts(who, pose, r, styleName, look, act) {
   if (act === 'martini') top = crownY - r * 3.0;
   if (act === 'hearts') top = cy - r * 4.2;
   if (pose === 'up') top = Math.min(top, shY - r * 2.6);
-  return { svg: s, top, sw };
+  const tailTop = who === 'bun' ? Math.min(top, cy - r * 3.2) : top;   // her knot stands above the rest of her hair: the speech line stops short of it
+  return { svg: s, top, sw, tailTop };
 }
 function headParts(who, cy, r, sw, st, rand, look, act) {
   const pts = [];
@@ -438,7 +439,7 @@ function stripFull(strip, styleName) {
     const sp = figs[si], sx = xs[si], topY = ground + sp.top;
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
-    const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, topY - 5)]], rand, 2.2);
+    const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
     let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
