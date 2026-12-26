@@ -11,7 +11,7 @@
   // What a stage direction makes the drawing do. First match wins. Anything else is printed as a small stage note.
   const ACTS = [[/(blade|knife|dagger).*cup|cup.*(blade|knife|dagger)/i, 'bladecup'], [/trap.*(blade|knife|dagger)|(blade|knife|dagger).*trap/i, 'trapblade'], [/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
     [/arms (sky|up)/i, 'up'], [/drool/i, 'drool'], [/tongue/i, 'tongue'], [/insignia|chain of office/i, 'insignia'], [/\btray\b/i, 'tray'],
-    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts']];
+    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts'], [/periodic table/i, 'table'], [/\bhat\b/i, 'hat']];
   const FX = [[/conker/i, 'conkers'], [/\bdim|gone dark|gloom/i, 'dim']];
   const first = (list, d) => { for (const [rx, v] of list) if (rx.test(d)) return v; return ''; };
   const SPEAKER = /^(brush|spike|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
@@ -59,6 +59,7 @@
       if (cast.length === 1) cast.push(cast[0] !== 'brush' ? 'brush' : 'bun');
       s.cast = cast;
       if (s.beats.some((b) => b.act === 'tv')) s.scene.tv = true;
+      if (s.beats.some((b) => b.act === 'table')) s.scene.table = true;   // a chart on the wall stays there
       if (!s.beats.length) s.held = true;   // a title with nothing under it is not a strip yet
     });
     return strips;

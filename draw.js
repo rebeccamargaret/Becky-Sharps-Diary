@@ -131,7 +131,7 @@ const POSES = {
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -152,10 +152,20 @@ function heart(x, y, s) {
   return path('M' + n1(x) + ' ' + n1(y + 0.9 * s) + ' C' + n1(x - 1.5 * s) + ' ' + n1(y - 0.1 * s) + ' ' + n1(x - 0.65 * s) + ' ' + n1(y - 1.05 * s) + ' ' + n1(x) + ' ' + n1(y - 0.3 * s)
     + ' C' + n1(x + 0.65 * s) + ' ' + n1(y - 1.05 * s) + ' ' + n1(x + 1.5 * s) + ' ' + n1(y - 0.1 * s) + ' ' + n1(x) + ' ' + n1(y + 0.9 * s) + ' Z', 'fill="' + PAPER + '"');
 }
-function star(x, y, s) {
+function star(x, y, s, fill) {
   let d = '';
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = i % 2 ? s * 0.42 : s; d += (i ? ' L' : 'M') + n1(x + R * Math.cos(a)) + ' ' + n1(y + R * Math.sin(a)); }
-  return path(d + ' Z', 'fill="' + PAPER + '"');
+  return path(d + ' Z', 'fill="' + (fill || PAPER) + '"');
+}
+// A large pointed hat with a floppy brim, a band and a few stars, pulled down over the top of the hair at (x, y). Its point flops forward.
+function wizardHat(x, y, r, sw) {
+  const q = (u, v) => n1(x + u * r) + ' ' + n1(y + v * r);
+  let g = '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(2.1 * r) + '" ry="' + n1(0.4 * r) + '" fill="' + PAPER + '"/>';
+  g += path('M' + q(-1.2, -0.08) + ' C' + q(-0.92, -1.4) + ' ' + q(-0.6, -2.5) + ' ' + q(-0.1, -3.3) + ' C' + q(0.12, -3.68) + ' ' + q(0.6, -4.0) + ' ' + q(1.35, -3.7)
+    + ' C' + q(0.82, -3.56) + ' ' + q(0.62, -3.3) + ' ' + q(0.62, -2.9) + ' C' + q(0.76, -1.9) + ' ' + q(1.0, -1.0) + ' ' + q(1.2, -0.08) + ' Q' + q(0, 0.34) + ' ' + q(-1.2, -0.08) + ' Z', 'fill="' + PAPER + '"');
+  g += path('M' + q(-1.09, -0.56) + ' Q' + q(0, -0.16) + ' ' + q(1.09, -0.56), 'stroke-width="' + n1(sw * 0.6) + '"');
+  g += '<g stroke-width="' + n1(sw * 0.3) + '">' + star(x - 0.32 * r, y - 1.3 * r, 0.3 * r, INK) + star(x + 0.42 * r, y - 1.95 * r, 0.2 * r, INK) + star(x + 0.05 * r, y - 2.75 * r, 0.16 * r, INK) + '</g>';
+  return g;
 }
 // A drop, point up.
 function drop(x, y, s) {
@@ -245,6 +255,8 @@ function propsFor(act, a) {
     s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + teacup(a.bh[0] - r * 0.12, a.bh[1] - r * 0.14, r * 1.12, -1, a.sw) + '</g>';
   } else if (act === 'trapblade') {
     s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + beartrap(a.bh[0] - r * 0.5, a.bh[1] - r * 0.6, r * 0.95, a.sw, -1) + '</g>';
+  } else if (act === 'hat') {
+    s += wizardHat(a.crownX, a.crownY + r * 0.22, r, a.sw);
   } else if (act === 'hearts') {
     s += '<g ' + thin + '>' + heart(r * 1.9, a.cy - r * 2.0, r * 0.5) + heart(r * 2.9, a.cy - r * 0.7, r * 0.38) + heart(-r * 2.0, a.cy - r * 2.4, r * 0.42) + heart(r * 0.6, a.cy - r * 3.5, r * 0.34) + '</g>';
   }
@@ -281,6 +293,7 @@ function figureParts(who, pose, r, styleName, look, act) {
   let top = cy - r * 2.5;
   if (act === 'martini') top = crownY - r * 3.0;
   if (act === 'hearts') top = cy - r * 4.2;
+  if (act === 'hat') top = crownY - r * 3.95;
   if (pose === 'up') top = Math.min(top, shY - r * 2.6);
   const tailTop = who === 'bun' ? Math.min(top, cy - r * 3.2) : top;   // her knot stands above the rest of her hair: the speech line stops short of it
   return { svg: s, top, sw, tailTop };
@@ -357,6 +370,18 @@ function tvSvg(x, ground, sw) {
   return s + '</g></g>';
 }
 
+// A corner of the periodic table pinned to the wall: gold and mercury side by side, gold in the highlighter yellow. (x, y) is the chart's top left.
+function tableSvg(x, y, sw) {
+  const w = 84, h = 54, tw = 27, th = 32, tx = x + 15, ty = y + 11, faint = '#a3a096';
+  let s = '<g stroke-width="' + n1(sw * 0.6) + '"><rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + w + '" height="' + h + '" rx="2" fill="' + PAPER + '"/>';
+  s += '<g stroke="' + faint + '" stroke-width="' + n1(sw * 0.36) + '">' + path('M' + n1(x) + ' ' + n1(ty) + ' L' + n1(x + w) + ' ' + n1(ty) + ' M' + n1(x) + ' ' + n1(ty + th) + ' L' + n1(x + w) + ' ' + n1(ty + th)
+    + ' M' + n1(tx) + ' ' + n1(y) + ' L' + n1(tx) + ' ' + n1(y + h) + ' M' + n1(tx + tw) + ' ' + n1(y) + ' L' + n1(tx + tw) + ' ' + n1(y + h) + ' M' + n1(tx + 2 * tw) + ' ' + n1(y) + ' L' + n1(tx + 2 * tw) + ' ' + n1(y + h)) + '</g>';
+  s += '<rect x="' + n1(tx) + '" y="' + n1(ty) + '" width="' + tw + '" height="' + th + '" fill="' + MARK + '"/><rect x="' + n1(tx + tw) + '" y="' + n1(ty) + '" width="' + tw + '" height="' + th + '" fill="' + PAPER + '"/></g>';
+  const t = (cx, top, big, small) => '<text x="' + n1(cx) + '" y="' + n1(top + 9.5) + '" font-size="7" text-anchor="middle" fill="' + INK + '" stroke="none">' + small + '</text>'
+    + '<text x="' + n1(cx) + '" y="' + n1(top + 25) + '" font-size="15" text-anchor="middle" fill="' + INK + '" stroke="none">' + big + '</text>';
+  return s + t(tx + tw / 2, ty, 'Au', '79') + t(tx + tw * 1.5, ty, 'Hg', '80');
+}
+
 // A fireplace against the back wall with the fire lit: a low surround in quiet grey so it sits behind the people.
 // The flames are the one thing besides the mark that uses the highlighter yellow.
 function fireSvg(x, ground, sw) {
@@ -411,12 +436,12 @@ const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 // Marks in a line: ~~struck~~ and *said with a raised eyebrow* (italics).
 const say = (t) => esc(t).replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
 // A beat whose words are held back from the proof: shown as a bracketed note, not as speech.
-const words = (b, style) => b.held ? '<p class="say held"' + (style ? ' style="' + style + '"' : '') + '>[' + esc(b.held) + ']</p>' : '<p class="say"' + (style ? ' style="' + style + '"' : '') + '>' + say(b.text) + '</p>';
+const words = (b, style) => b.held ? '<p class="say held"' + (style ? ' style="' + style + '"' : '') + '>[' + esc(b.held) + ']</p>' : '<p class="say"' + (style ? ' style="' + style + '"' : '') + '>' + say(b.text.replace(/ (?=[^\x20-\x7E”’…]+$)/, '\u00a0')) + '</p>';   // a closing sign or emoji stays with the last word
 
 function poseFor(beat, speaking) {
   if (beat.act && ACT_POSE[beat.act]) return ACT_POSE[beat.act];
   if (!speaking) return 'stand';
-  const t = beat.text.trim();
+  const t = beat.text.trim().replace(/[^\x20-\x7E”’…]+$/, '').trim();   // a sign or emoji after the last word does not change what kind of sentence it is
   if (/\?[”’"')\s]*$/.test(t)) return 'shrug';
   if (/![”’"')\s]*$/.test(t)) return 'point';
   return 'tell';
@@ -440,9 +465,10 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
+    if (strip.scene && strip.scene.table) svg += tableSvg(123, ground - 170, sp.sw);
     if (b.fx === 'conkers') {
       const keep = figs.map((f, k) => [xs[k] - 44, ground + f.top - 6, xs[k] + 44, H]);
       keep.push([sx + lean * 9 - 16, 0, sx + lean * 9 + 16, Math.max(8, topY)]);   // the speech tail
