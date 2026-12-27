@@ -131,7 +131,7 @@ const POSES = {
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -382,6 +382,18 @@ function tableSvg(x, y, sw) {
   return s + t(tx + tw / 2, ty, 'Au', '79') + t(tx + tw * 1.5, ty, 'Hg', '80');
 }
 
+// A plain dishwasher on the floor, centred at x: no arms, no legs. It just sits there being told what it may have.
+function dishwasherSvg(x, ground, sw) {
+  const w = 46, h = 56, L = x - w / 2, T = ground - h;
+  const line = (pts, extra) => path('M' + pts.map((p) => n1(p[0]) + ' ' + n1(p[1])).join(' L'), extra);
+  let s = '<g stroke-width="' + n1(sw * 0.8) + '">';
+  s += '<rect x="' + n1(L) + '" y="' + n1(T) + '" width="' + w + '" height="' + h + '" rx="3" fill="' + PAPER + '"/>';
+  s += line([[L, T + 10], [L + w, T + 10]], 'stroke-width="' + n1(sw * 0.5) + '"') + line([[L, ground - 6], [L + w, ground - 6]], 'stroke-width="' + n1(sw * 0.5) + '"');
+  s += '<rect x="' + n1(L + 5) + '" y="' + n1(T + 3.2) + '" width="13" height="4" rx="1" stroke-width="' + n1(sw * 0.45) + '"/>' + dots([[L + w - 7, T + 5.2], [L + w - 13, T + 5.2]], 1.3);
+  s += line([[L + 9, T + 17], [L + w - 9, T + 17]], 'stroke-width="' + n1(sw * 1.15) + '"');
+  return s + '</g>';
+}
+
 // A fireplace against the back wall with the fire lit: a low surround in quiet grey so it sits behind the people.
 // The flames are the one thing besides the mark that uses the highlighter yellow.
 function fireSvg(x, ground, sw) {
@@ -433,8 +445,8 @@ function sunSvg(x, y, R, sw, lit) {
 
 // ---- strips ----
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// Marks in a line: ~~struck~~ and *said with a raised eyebrow* (italics).
-const say = (t) => esc(t).replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+// Marks in a line: ~~struck~~, *said with a raised eyebrow* (italics) and **said loudly** (bold).
+const say = (t) => esc(t).replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
 // A beat whose words are held back from the proof: shown as a bracketed note, not as speech.
 const words = (b, style) => b.held ? '<p class="say held"' + (style ? ' style="' + style + '"' : '') + '>[' + esc(b.held) + ']</p>' : '<p class="say"' + (style ? ' style="' + style + '"' : '') + '>' + say(b.text.replace(/ (?=[^\x20-\x7E”’…]+$)/, '\u00a0')) + '</p>';   // a closing sign or emoji stays with the last word
 
@@ -465,7 +477,7 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (strip.scene && strip.scene.table) svg += tableSvg(123, ground - 170, sp.sw);
@@ -476,6 +488,7 @@ function stripFull(strip, styleName) {
     }
     svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
     if (strip.scene && strip.scene.tv) svg += tvSvg(165, ground, sp.sw);
+    if (b.act === 'dishwasher') svg += dishwasherSvg(165, ground, sp.sw);   // only in the frame whose direction names it
     if (strip.scene && strip.scene.fire) svg += fireSvg(n === 3 ? 165 : 272, ground, sp.sw);
     figs.forEach((f, k) => { svg += G(f.svg, xs[k], ground, face[k], f.sw); });
     if (b.fx === 'dim') svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="7" fill="' + INK + '" stroke="none" opacity="0.2"/>';   // the light turned down over the whole frame
