@@ -130,9 +130,10 @@ const POSES = {
   eat: { f: [[1.45, 1.30], [1.35, -0.50]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
   ready: { f: [[1.30, 1.60], [1.92, 0.45]], b: [[-0.35, 1.60], [1.02, 1.89]] },
+  cuddle: { f: [[0.70, 1.75], [2.25, 1.85]], b: [[0.15, 1.65], [1.95, 2.40]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready', kitten: 'cuddle' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -182,6 +183,23 @@ function rifle(x, y, s, deg, sw) {
   g += path('M' + q(0.36, 0.02) + ' L' + q(0.9, 0.02) + ' Q' + q(1.05, 0.7) + ' ' + q(1.5, 1.12) + ' L' + q(1.02, 1.32) + ' Q' + q(0.5, 0.8) + ' ' + q(0.36, 0.02) + ' Z', ink);
   g += path('M' + q(0.06, 0.04) + ' Q' + q(0.2, 0.32) + ' ' + q(0.36, 0.04));
   g += box(1.05, -0.4, 2.0, -0.02, 'fill="' + PAPER + '"');
+  return g + '</g>';
+}
+// A small kitten with very big ears, seen from the front and held against the chest. (x, y) is the middle of its face; the body and a thin curled tail hang below.
+// It is drawn before the arms, so the arms close over it.
+function kitten(x, y, s, sw) {
+  const q = (u, v) => n1(x + u * s) + ' ' + n1(y + v * s), paper = 'fill="' + PAPER + '"', fine = 'stroke-width="' + n1(sw * 0.4) + '"';
+  let g = '<g stroke-width="' + n1(sw * 0.6) + '">';
+  g += path('M' + q(0.32, 1.02) + ' C' + q(0.98, 1.2) + ' ' + q(0.5, 1.78) + ' ' + q(0.86, 2.06) + ' Q' + q(1.1, 2.22) + ' ' + q(1.24, 1.94), 'stroke-width="' + n1(sw * 0.8) + '"');
+  g += path('M' + q(-0.4, 0.32) + ' C' + q(-0.74, 0.7) + ' ' + q(-0.66, 1.05) + ' ' + q(-0.2, 1.12) + ' L' + q(0.24, 1.12) + ' C' + q(0.7, 1.05) + ' ' + q(0.74, 0.7) + ' ' + q(0.4, 0.32) + ' Z', paper);
+  for (const d of [-1, 1]) {
+    g += path('M' + q(d * 0.6, -0.08) + ' Q' + q(d * 1.22, -0.7) + ' ' + q(d * 0.96, -1.2) + ' Q' + q(d * 0.38, -1.04) + ' ' + q(d * 0.08, -0.46) + ' Z', paper);
+    g += path('M' + q(d * 0.66, -0.46) + ' Q' + q(d * 0.86, -0.72) + ' ' + q(d * 0.84, -0.98), fine);
+  }
+  g += '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(0.64 * s) + '" ry="' + n1(0.52 * s) + '" ' + paper + '/>';
+  g += dots([[x - 0.27 * s, y - 0.05 * s], [x + 0.27 * s, y - 0.05 * s]], 0.115 * s);
+  g += path('M' + q(-0.07, 0.17) + ' L' + q(0.07, 0.17) + ' L' + q(0, 0.27) + ' Z', 'fill="' + INK + '" ' + fine);
+  g += path('M' + q(-0.36, 0.2) + ' L' + q(-0.7, 0.14) + ' M' + q(-0.36, 0.29) + ' L' + q(-0.66, 0.38) + ' M' + q(0.36, 0.2) + ' L' + q(0.7, 0.14) + ' M' + q(0.36, 0.29) + ' L' + q(0.66, 0.38), fine);
   return g + '</g>';
 }
 // A drop, point up.
@@ -304,7 +322,9 @@ function figureParts(who, pose, r, styleName, look, act) {
   s += '<path d="' + limb([[0, hipY], [-r * 0.95, 0]], rand, amp) + ' l' + n1(r * 0.75) + ' ' + n1(r * 0.05) + '"/>';
   s += '<path d="' + limb([[0, hipY], [r * 0.85, 0]], rand, amp) + ' l' + n1(r * 0.75) + ' ' + n1(r * 0.05) + '"/>';
   const p = POSES[pose] || POSES.stand;
+  if (act === 'kitten') s += kitten(r * 1.55, shY + r * 0.95, r * 1.2, sw);   // behind the arms, so she is holding it
   for (const arm of [p.b, p.f]) s += '<path d="' + limb([[0, shY], [arm[0][0] * r, shY + arm[0][1] * r], [arm[1][0] * r, shY + arm[1][1] * r]], rand, amp) + '"/>';
+  if (act === 'kitten') for (const u of [1.32, 1.8]) s += '<ellipse cx="' + n1(u * r) + '" cy="' + n1(shY + r * (1.75 + (u - 0.70) * 0.0645) - r * 0.05) + '" rx="' + n1(r * 0.17) + '" ry="' + n1(r * 0.13) + '" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.6) + '"/>';   // its front paws, hooked over her arm
   if (act === 'insignia') s += insignia(r, shY, sw);
   s += headParts(who, cy, r, sw, st, rand, look, act);
   const crownY = cy - r * (who === 'bun' ? 2.62 : who === 'brush' ? 2.2 : 1.12), crownX = who === 'bun' ? -r * 0.22 : 0;
@@ -496,7 +516,7 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + (b.act === 'kitten' ? '; a small kitten with very big ears, held against the chest in both arms' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (strip.scene && strip.scene.table) svg += tableSvg(123, ground - 170, sp.sw);
