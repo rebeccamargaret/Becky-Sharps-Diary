@@ -11,7 +11,7 @@
   // What a stage direction makes the drawing do. First match wins. Anything else is printed as a small stage note.
   const ACTS = [[/(blade|knife|dagger).*cup|cup.*(blade|knife|dagger)/i, 'bladecup'], [/trap.*(blade|knife|dagger)|(blade|knife|dagger).*trap/i, 'trapblade'], [/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
     [/arms (sky|up)/i, 'up'], [/drool/i, 'drool'], [/tongue/i, 'tongue'], [/insignia|chain of office/i, 'insignia'], [/\btray\b/i, 'tray'],
-    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts'], [/periodic table/i, 'table'], [/\bhat\b/i, 'hat'], [/dishwasher/i, 'dishwasher']];
+    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts'], [/periodic table/i, 'table'], [/\bhat\b/i, 'hat'], [/dishwasher/i, 'dishwasher'], [/ak.?47|kalashnikov|rifle|\bgun\b/i, 'rifle']];
   const FX = [[/conker/i, 'conkers'], [/\bdim|gone dark|gloom/i, 'dim']];
   const first = (list, d) => { for (const [rx, v] of list) if (rx.test(d)) return v; return ''; };
   const SPEAKER = /^(brush|spike|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"

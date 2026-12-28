@@ -129,9 +129,10 @@ const POSES = {
   hold: { f: [[1.20, 1.50], [2.20, 0.35]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
   eat: { f: [[1.45, 1.30], [1.35, -0.50]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
+  ready: { f: [[1.30, 1.60], [1.92, 0.45]], b: [[-0.35, 1.60], [1.02, 1.89]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -166,6 +167,22 @@ function wizardHat(x, y, r, sw) {
   g += path('M' + q(-1.09, -0.56) + ' Q' + q(0, -0.16) + ' ' + q(1.09, -0.56), 'stroke-width="' + n1(sw * 0.6) + '"');
   g += '<g stroke-width="' + n1(sw * 0.3) + '">' + star(x - 0.32 * r, y - 1.3 * r, 0.3 * r, INK) + star(x + 0.42 * r, y - 1.95 * r, 0.2 * r, INK) + star(x + 0.05 * r, y - 2.75 * r, 0.16 * r, INK) + '</g>';
   return g;
+}
+// A big rifle with a curved magazine, held in both hands across the body. (x, y) is the top of the grip; deg tilts the barrel (-45 = muzzle up and forward).
+function rifle(x, y, s, deg, sw) {
+  const q = (u, v) => n1(u * s) + ' ' + n1(v * s), ink = 'fill="' + INK + '"';
+  const box = (u0, v0, u1, v1, extra) => path('M' + q(u0, v0) + ' L' + q(u1, v0) + ' L' + q(u1, v1) + ' L' + q(u0, v1) + ' Z', extra);
+  let g = '<g transform="translate(' + n1(x) + ' ' + n1(y) + ') rotate(' + deg + ')" stroke-width="' + n1(sw * 0.5) + '">';
+  g += path('M' + q(2.0, -0.22) + ' L' + q(3.1, -0.22), 'stroke-width="' + n1(sw * 1.0) + '"') + path('M' + q(1.05, -0.5) + ' L' + q(2.42, -0.5));
+  g += path('M' + q(2.88, -0.22) + ' L' + q(2.88, -0.66), 'stroke-width="' + n1(sw * 0.7) + '"') + path('M' + q(0.85, -0.46) + ' L' + q(0.85, -0.6), 'stroke-width="' + n1(sw * 0.7) + '"');
+  g += box(2.32, -0.54, 2.5, -0.16, ink) + box(3.02, -0.34, 3.15, -0.1, ink);
+  g += path('M' + q(-0.85, -0.44) + ' L' + q(-1.6, -0.5) + ' L' + q(-1.6, 0.28) + ' L' + q(-0.85, 0.02) + ' Z', ink);
+  g += box(-0.85, -0.46, 1.05, 0.02, ink);
+  g += path('M' + q(-0.32, 0.02) + ' L' + q(0.06, 0.02) + ' L' + q(-0.1, 0.66) + ' L' + q(-0.48, 0.6) + ' Z', ink);
+  g += path('M' + q(0.36, 0.02) + ' L' + q(0.9, 0.02) + ' Q' + q(1.05, 0.7) + ' ' + q(1.5, 1.12) + ' L' + q(1.02, 1.32) + ' Q' + q(0.5, 0.8) + ' ' + q(0.36, 0.02) + ' Z', ink);
+  g += path('M' + q(0.06, 0.04) + ' Q' + q(0.2, 0.32) + ' ' + q(0.36, 0.04));
+  g += box(1.05, -0.4, 2.0, -0.02, 'fill="' + PAPER + '"');
+  return g + '</g>';
 }
 // A drop, point up.
 function drop(x, y, s) {
@@ -255,6 +272,8 @@ function propsFor(act, a) {
     s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + teacup(a.bh[0] - r * 0.12, a.bh[1] - r * 0.14, r * 1.12, -1, a.sw) + '</g>';
   } else if (act === 'trapblade') {
     s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + beartrap(a.bh[0] - r * 0.5, a.bh[1] - r * 0.6, r * 0.95, a.sw, -1) + '</g>';
+  } else if (act === 'rifle') {
+    s += rifle(r * 0.9, a.shY + r * 1.45, r * 1.15, -45, a.sw);   // both hands on it, across the body, muzzle up and well over anyone's head
   } else if (act === 'hat') {
     s += wizardHat(a.crownX, a.crownY + r * 0.22, r, a.sw);
   } else if (act === 'hearts') {
@@ -477,7 +496,7 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (strip.scene && strip.scene.table) svg += tableSvg(123, ground - 170, sp.sw);
