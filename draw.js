@@ -115,7 +115,9 @@ const CAST = {
   bun: { name: 'Bun', tall: 1.00 },
   brush: { name: 'Spike', tall: 1.07 },   // he was Brush at first; the code still calls him that
   pony: { name: 'Pony', tall: 0.97 },
+  babybun: { name: 'Baby Bun', tall: 0.6 },   // Bun's small daughter: drawn as a little Bun
 };
+HAIR.babybun = HAIR.bun;
 
 // Arms only: [elbow, hand] for the front arm and the back arm, in head radii from the shoulder (x forward, y down).
 const POSES = {
@@ -131,9 +133,11 @@ const POSES = {
   tray: { f: [[0.95, 1.70], [2.25, 1.35]], b: [[0.45, 1.85], [1.75, 1.55]] },
   ready: { f: [[1.30, 1.60], [1.92, 0.45]], b: [[-0.35, 1.60], [1.02, 1.89]] },
   cuddle: { f: [[0.70, 1.75], [2.25, 1.85]], b: [[0.15, 1.65], [1.95, 2.40]] },
+  cross: { f: [[1.70, 1.05], [3.05, 0.55]], b: [[-0.55, 1.75], [-0.80, 3.45]] },
+  call: { f: [[1.30, 0.20], [1.12, -1.22]], b: [[1.50, 0.95], [2.85, 0.90]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready', kitten: 'cuddle' };
+const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready', kitten: 'cuddle', list: 'cross', calling: 'call', bedsit: 'stand', peek: 'stand' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -292,6 +296,8 @@ function propsFor(act, a) {
     s += '<g ' + thin + '>' + blade(fh[0], fh[1], r * 1.08, -24, a.sw) + beartrap(a.bh[0] - r * 0.5, a.bh[1] - r * 0.6, r * 0.95, a.sw, -1) + '</g>';
   } else if (act === 'rifle') {
     s += rifle(r * 0.9, a.shY + r * 1.45, r * 1.15, -45, a.sw);   // both hands on it, across the body, muzzle up and well over anyone's head
+  } else if (act === 'list') {
+    s += path('M' + n1(fh[0] - r * 0.12) + ' ' + n1(fh[1] + r * 0.32) + ' L' + n1(fh[0] + r * 0.3) + ' ' + n1(fh[1] - r * 0.8), 'stroke-width="' + n1(a.sw * 0.8) + '"');   // the pen, its point up at the paper
   } else if (act === 'hat') {
     s += wizardHat(a.crownX, a.crownY + r * 0.22, r, a.sw);
   } else if (act === 'hearts') {
@@ -326,7 +332,8 @@ function figureParts(who, pose, r, styleName, look, act) {
   for (const arm of [p.b, p.f]) s += '<path d="' + limb([[0, shY], [arm[0][0] * r, shY + arm[0][1] * r], [arm[1][0] * r, shY + arm[1][1] * r]], rand, amp) + '"/>';
   if (act === 'kitten') for (const u of [1.32, 1.8]) s += '<ellipse cx="' + n1(u * r) + '" cy="' + n1(shY + r * (1.75 + (u - 0.70) * 0.0645) - r * 0.05) + '" rx="' + n1(r * 0.17) + '" ry="' + n1(r * 0.13) + '" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.6) + '"/>';   // its front paws, hooked over her arm
   if (act === 'insignia') s += insignia(r, shY, sw);
-  s += headParts(who, cy, r, sw, st, rand, look, act);
+  const head = headParts(who, cy, r, sw, st, rand, look, act);
+  s += act === 'list' ? '<g transform="rotate(17 0 ' + n1(neckY) + ')">' + head + '</g>' : head;   // head bowed over the list
   const crownY = cy - r * (who === 'bun' ? 2.62 : who === 'brush' ? 2.2 : 1.12), crownX = who === 'bun' ? -r * 0.22 : 0;
   s += propsFor(act, { r, cy, shY, sw, fh: [p.f[1][0] * r, shY + p.f[1][1] * r], bh: [p.b[1][0] * r, shY + p.b[1][1] * r], crownX, crownY });
   let top = cy - r * 2.5;
@@ -335,7 +342,7 @@ function figureParts(who, pose, r, styleName, look, act) {
   if (act === 'hat') top = crownY - r * 3.95;
   if (pose === 'up') top = Math.min(top, shY - r * 2.6);
   const tailTop = who === 'bun' ? Math.min(top, cy - r * 3.2) : top;   // her knot stands above the rest of her hair: the speech line stops short of it
-  return { svg: s, top, sw, tailTop };
+  return { svg: s, top, sw, tailTop, pen: [p.f[1][0] * r + r * 0.3, shY + p.f[1][1] * r - r * 0.8] };   // pen: where a pen in the front hand touches the paper
 }
 function headParts(who, cy, r, sw, st, rand, look, act) {
   const pts = [];
@@ -388,6 +395,44 @@ const G = (inner, x, y, face, sw) => '<g transform="translate(' + n1(x) + ' ' + 
 const SVG_ATTRS = 'fill="none" stroke="' + INK + '" stroke-linecap="round" stroke-linejoin="round"';
 
 // ---- things that stand in the panel rather than on a person ----
+// A sheet of paper pinned up, in handwriting: a heading, a rule, and the entries, one of them being struck out.
+// (tipX, y) is the point of the pen, which sits at the end of the struck entry; side is the way the writer faces (-1: the sheet lies to the left of the pen).
+// Entries come from the strip's "List:" line. Without one, the other entries are scribbles: no names are invented.
+function listSvg(tipX, y, side, list, sw, seed, W) {
+  const fs = 10, lh = fs * 1.2, pad = fs * 0.8, rand = mulberry32(hash('list' + seed)), struck = list.struck || '';   // fs: the lettering, in the same units as the page's pixels on a phone
+  let rows = (list.items || []).slice();
+  let ks = rows.findIndex((t) => t.toLowerCase() === struck.toLowerCase());
+  if (!rows.length) { rows = [null, struck, null, null]; ks = 1; } else if (ks < 0) { rows.unshift(struck); ks = 0; }
+  const w = (t) => t.length * fs * 0.46, est = w(struck);
+  const wide = Math.max(fs * 7, fs + Math.max.apply(null, rows.map((t) => t ? w(t) : 0)));   // room for the words, whatever serif the reader's device has
+  const longest = Math.max.apply(null, rows.map((t) => t ? w(t) : 0));
+  const left = side < 0 ? tipX - fs * 0.6 - longest : tipX + 4;   // the pen stands clear of the longest entry, so her hand never sits on a name
+  const x0 = Math.max(4, side < 0 ? left - pad : tipX - fs * 1.6), x1 = Math.min(W - 4, Math.max(left + wide + pad, tipX + fs * 1.6));
+  const lines = []; let cur = '';
+  for (const word of (list.title || '').split(/\s+/).filter(Boolean)) { if (cur && (cur + ' ' + word).length * fs * 0.5 > wide) { lines.push(cur); cur = word; } else cur = cur ? cur + ' ' + word : word; }
+  if (cur) lines.push(cur);
+  const yb = y + fs * 0.22, rowY = (k) => yb + (k - ks) * lh, rule = rowY(0) - lh - fs * 0.08, t0 = rule - fs * 0.55 - (lines.length - 1) * lh, top = t0 - fs * 1.55, bottom = rowY(rows.length - 1) + fs * 0.95;
+  const text = (yy, t) => '<text x="' + n1(left) + '" y="' + n1(yy) + '" font-size="' + fs + '" font-style="italic" fill="' + INK + '" stroke="none">' + esc(t) + '</text>';
+  const scribble = (yy, len) => { let d = 'M' + n1(left) + ' ' + n1(yy); for (let u = 0; u < len; u += 7) d += ' q' + n1(1.8 + rand() * 1.4) + ' ' + n1(-2.6 - rand() * 2.2) + ' 3.5 0 t3.5 0'; return path(d, 'stroke="' + QUIET + '" stroke-width="' + n1(sw * 0.42) + '"'); };
+  let g = '<g transform="rotate(' + (side < 0 ? -1.2 : 1.2) + ' ' + n1(tipX) + ' ' + n1(y) + ')">';
+  g += '<rect x="' + n1(x0) + '" y="' + n1(top) + '" width="' + n1(x1 - x0) + '" height="' + n1(bottom - top) + '" rx="2" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.6) + '"/>';
+  g += '<circle cx="' + n1((x0 + x1) / 2) + '" cy="' + n1(top + fs * 0.4) + '" r="' + n1(fs * 0.15) + '" fill="' + INK + '" stroke="none"/>';
+  lines.forEach((t, i) => { g += text(t0 + i * lh, t); });
+  g += path('M' + n1(left) + ' ' + n1(rule) + ' L' + n1(left + wide) + ' ' + n1(rule + 0.5), 'stroke-width="' + n1(sw * 0.4) + '"');
+  rows.forEach((t, k) => { g += t ? text(rowY(k), t) : scribble(rowY(k) - 3, wide * [0.62, 0.8, 0.5, 0.7][k % 4]); });
+  g += '</g>';
+  const from = side < 0 ? left - 4 : left + est + 6;   // the stroke through the name: from its far end to the pen
+  g += path('M' + n1(from) + ' ' + n1(y + 0.9) + ' Q' + n1((from + tipX) / 2) + ' ' + n1(y - 0.5) + ' ' + n1(tipX) + ' ' + n1(y), 'stroke-width="' + n1(sw * 0.45) + '"');
+  return g;
+}
+// Someone has just left the frame at speed: a few streaks and a puff of dust at the edge they went off. x is that edge; side is the way they went (-1 = off to the left).
+function goneSvg(x, side, ground, sw) {
+  const q = (u, v) => n1(x - side * u) + ' ' + n1(ground - v), thin = 'stroke-width="' + n1(sw * 0.5) + '"';
+  let g = '';
+  for (const [u0, u1, v] of [[6, 44, 96], [0, 58, 78], [10, 40, 60], [2, 30, 42]]) g += path('M' + q(u0, v) + ' L' + q(u1, v), thin);
+  g += path('M' + q(10, 4) + ' q' + n1(-side * 4) + ' -9 ' + n1(-side * 11) + ' -3 q' + n1(-side * 6) + ' -10 ' + n1(-side * 13) + ' -1 q' + n1(-side * 7) + ' -5 ' + n1(-side * 10) + ' 4', thin);
+  return g;
+}
 function clockSvg(x, y, R, sw) {
   let s = '<g stroke-width="' + n1(sw * 0.7) + '"><circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(R) + '" fill="' + PAPER + '"/>';
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s += path('M' + n1(x + R * 0.82 * Math.sin(a)) + ' ' + n1(y - R * 0.82 * Math.cos(a)) + ' L' + n1(x + R * 0.95 * Math.sin(a)) + ' ' + n1(y - R * 0.95 * Math.cos(a))); }
@@ -499,6 +544,7 @@ function poseFor(beat, speaking) {
 }
 // strip: { cast: [who…], beats: [{who, text, act, dir}], scene: {clock, tv} }
 function stripFull(strip, styleName) {
+  if (strip.scene && strip.scene.bedroom) return bedroomStrip(strip, styleName);
   const cast = strip.cast, n = cast.length, r = 14.5, W = 330;
   const xs = n === 3 ? [52, 165, 278] : [86, 244];
   let out = '';
@@ -516,7 +562,8 @@ function stripFull(strip, styleName) {
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
     const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + ' speaking' + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + (b.act === 'kitten' ? '; a small kitten with very big ears, held against the chest in both arms' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    const silent = !b.text && !b.held, closeUp = b.act === 'list' && !!b.list, gone = b.act === 'calling', alone = closeUp || gone;   // a frame with nothing said; a close-up on whoever is at the list; the other one has just left
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + (silent ? '' : ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + (b.act === 'kitten' ? '; a small kitten with very big ears, held against the chest in both arms' : '') + (closeUp ? '; alone in the frame, head bowed, striking a name off a list pinned up beside her' : '') + (gone ? '; alone in the frame, a hand to the mouth, calling after the other, who has just gone' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (strip.scene && strip.scene.table) svg += tableSvg(123, ground - 170, sp.sw);
@@ -525,16 +572,63 @@ function stripFull(strip, styleName) {
       keep.push([sx + lean * 9 - 16, 0, sx + lean * 9 + 16, Math.max(8, topY)]);   // the speech tail
       svg += conkerRain(W, H, ground, keep, sp.sw, strip.no + '/' + i);
     }
-    svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
+    if (!silent) svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
     if (strip.scene && strip.scene.tv) svg += tvSvg(165, ground, sp.sw);
     if (b.act === 'dishwasher') svg += dishwasherSvg(165, ground, sp.sw);   // only in the frame whose direction names it
     if (strip.scene && strip.scene.fire) svg += fireSvg(n === 3 ? 165 : 272, ground, sp.sw);
-    figs.forEach((f, k) => { svg += G(f.svg, xs[k], ground, face[k], f.sw); });
+    if (closeUp) svg += listSvg(sx + face[si] * sp.pen[0], ground + sp.pen[1], face[si], b.list, sp.sw, strip.no + '/' + i, W);   // behind her, so her arm and pen lie over it
+    if (gone) svg += goneSvg(face[si] < 0 ? 12 : W - 12, face[si], ground, sp.sw);   // he went off the way she is facing
+    figs.forEach((f, k) => { if (alone && k !== si) return; svg += G(f.svg, xs[k], ground, face[k], f.sw); });
     if (b.fx === 'dim') svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="7" fill="' + INK + '" stroke="none" opacity="0.2"/>';   // the light turned down over the whole frame
     svg += '</svg>';
     const align = si === 0 ? 'flex-start' : si === n - 1 ? 'flex-end' : 'center';
-    out += '<div class="beat"' + (i > 0 && strip.scene && strip.scene.fire ? ' style="margin-top:16px"' : '') + '>' + words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : '')) + svg;
+    out += '<div class="beat"' + (i > 0 && strip.scene && strip.scene.fire ? ' style="margin-top:16px"' : '') + '>' + (silent ? '' : words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : ''))) + svg;
     if (b.dir && !DRAWN.includes(b.act) && !b.fx) out += '<p class="dir">(' + esc(b.dir) + ')</p>';   // a direction the drawing does not know yet is printed, so nothing is lost silently
+    out += '</div>';
+  });
+  return out;
+}
+// A child's bedroom at bedtime: Baby Bun tucked up in a bed along the left, a door at the right, a window with the moon.
+// Bun sits on the end of the bed, or has gone, or looks round the door (and stays there once she has).
+function bedroomStrip(strip, styleName) {
+  const st = STYLES[styleName], W = 330, H = 184, g = H - 6, r = 14.5, rk = 10, sw = r * st.sw * 2, swk = rk * st.sw * 2, amp = r * st.wob;
+  const bedL = 34, bedR = 214, mt = g - 42, kx = bedL + 37, ky = mt - 21, seatX = 196, doorX = 291, thin = 'stroke-width="' + n1(sw * 0.6) + '"';
+  let out = '', bunAt = 'away';
+  strip.beats.forEach((b, i) => {
+    bunAt = b.act === 'bedsit' ? 'bed' : b.act === 'peek' ? 'door' : bunAt === 'door' ? 'door' : 'away';
+    const silent = !b.text && !b.held, kid = b.who === 'babybun', rand = mulberry32(hash('bedroom/' + styleName)), rt = mulberry32(hash('tail' + i + b.who));
+    let svg = '<svg role="img" aria-label="Bun, Baby Bun; a bedroom at night, Baby Bun tucked up in bed' + (bunAt === 'bed' ? ', Bun sitting on the end of the bed' : bunAt === 'door' ? ', Bun looking round the door' : ', Bun gone') + (silent ? '' : '; ' + CAST[b.who].name + ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + ' stroke-width="' + n1(sw) + '">';
+    // the window and the moon
+    svg += '<g ' + thin + '><rect x="124" y="20" width="46" height="40" rx="2"/>' + path('M147 20 L147 60 M124 40 L170 40') + path('M139 26 a7.5 7.5 0 1 0 6 12 a6 6 0 0 1 -6 -12 Z', 'fill="' + PAPER + '"') + star(160, 30, 2.2, PAPER) + star(157, 51, 1.7, PAPER) + '</g>';
+    // who is speaking
+    const sx = kid ? kx : bunAt === 'door' ? doorX - 12 : seatX, lean = kid ? -1 : 1, tipY = kid ? ky - rk * 3.2 : g - (bunAt === 'door' ? 98 : 46 + r * 2.9 + r) - r * 3.2;
+    if (!silent) svg += '<path d="' + limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, tipY - 5)]], rt, 2.2) + '" stroke-width="' + n1(sw * 0.55) + '"/>';
+    // the bed: headboard, mattress, legs, pillow
+    svg += path(limb([[bedL, g], [bedL, g - 88]], rand, amp)) + '<circle cx="' + bedL + '" cy="' + n1(g - 92) + '" r="3.4" fill="' + PAPER + '" ' + thin + '/>';
+    svg += '<rect x="' + bedL + '" y="' + n1(mt) + '" width="' + (bedR - bedL) + '" height="15" rx="3" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>' + path(limb([[bedR - 30, mt + 15], [bedR - 30, g]], rand, amp));
+    svg += '<rect x="' + (bedL + 7) + '" y="' + n1(mt - 13) + '" width="54" height="14" rx="6.5" fill="' + PAPER + '" ' + thin + ' transform="rotate(-5 ' + (bedL + 34) + ' ' + n1(mt - 6) + ')"/>';
+    // Baby Bun: a small head on the pillow, the covers up to her chin
+    svg += G(headParts('bun', 0, rk, swk, st, mulberry32(hash('babybun/head')), 'at', ''), kx, ky, 1, swk);
+    svg += path('M' + n1(kx + 9) + ' ' + n1(mt - 9) + ' C' + n1(kx + 26) + ' ' + n1(mt - 27) + ' ' + n1(kx + 58) + ' ' + n1(mt - 17) + ' ' + n1(kx + 74) + ' ' + n1(mt - 21) + ' S' + n1(kx + 92) + ' ' + n1(mt - 5) + ' ' + n1(kx + 104) + ' ' + n1(mt - 4) + ' L' + n1(bedR - 3) + ' ' + n1(mt - 3) + ' L' + n1(bedR - 2) + ' ' + n1(mt + 7) + ' L' + n1(kx + 8) + ' ' + n1(mt + 7) + ' Z', 'fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"');
+    svg += path('M' + n1(kx + 12) + ' ' + n1(mt - 5) + ' q9 7 24 4', thin);
+    // Bun, if she is in the room
+    if (bunAt === 'bed') {
+      const rb = mulberry32(hash('bun/seated')), hipY = -46, neckY = hipY - r * 2.9, cy = neckY - r, shY = neckY + r * 0.55;
+      let s = path(limb([[0, neckY], [0, hipY]], rb, amp));
+      s += path(limb([[0, hipY], [-r * 1.6, hipY + r * 0.2], [-r * 1.75, 0]], rb, amp) + ' l' + n1(-r * 0.75) + ' ' + n1(r * 0.05));   // her legs hang off the end of the bed as she turns to the child
+      s += path(limb([[0, hipY], [-r * 1.3, hipY + r * 0.3], [-r * 1.35, 0]], rb, amp) + ' l' + n1(-r * 0.75) + ' ' + n1(r * 0.05));
+      s += path(limb([[0, shY], [-r * 0.35, shY + r * 1.45], [r * 0.55, shY + r * 2.25]], rb, amp));   // one hand in her lap
+      s += path(limb([[0, shY], [r * 1.15, shY + r * 1.3], [r * 2.3, shY + r * 2.1]], rb, amp));    // the other on the covers
+      s += headParts('bun', cy, r, sw, st, rb, 'at', '');
+      svg += G(s, seatX, g, -1, sw);
+    }
+    if (bunAt === 'door') svg += G(headParts('bun', 0, r, sw, st, mulberry32(hash('bun/peek')), 'at', ''), doorX - 12, g - 98, -1, sw) + path('M' + n1(doorX - 8) + ' ' + n1(g - 84.5) + ' L' + n1(doorX) + ' ' + n1(g - 74));
+    // the door, at the right-hand edge: drawn over her, so she is behind it
+    svg += '<rect x="' + doorX + '" y="14" width="60" height="' + n1(g - 14) + '" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/><circle cx="' + (doorX + 12) + '" cy="' + n1(g - 66) + '" r="2.8" ' + thin + '/>';
+    if (bunAt === 'door') for (const v of [62, 56.5, 51]) svg += path('M' + (doorX + 1) + ' ' + n1(g - v) + ' q-5.5 0.3 -5.5 2.6 q0 2.3 5.5 2.4', 'fill="' + PAPER + '" ' + thin);   // her fingers round the edge
+    svg += '</svg>';
+    out += '<div class="beat">' + (silent ? '' : words(b, 'align-self:' + (kid ? 'flex-start' : 'flex-end'))) + svg;
+    if (b.dir && !DRAWN.includes(b.act) && !b.fx) out += '<p class="dir">(' + esc(b.dir) + ')</p>';
     out += '</div>';
   });
   return out;
