@@ -3,6 +3,7 @@
 //
 // strips.txt, in short:
 //   a title line, then one line per thing said:   Spike: ...   Bun (stage direction): ...   Pony: ...   (Brush: still works for Spike)
+//   Bun's children speak as   Baby Bun: ...   (her daughter, at bedtime)   and   Baby Bun 2: ...   (her son);   a dog speaks as   Dog: ...
 //   optional lines:   Source: ...   (the small grey credit)      Scene: clock on the wall   (or: sun in the sky, cosy fire)
 //                     Held: ...     (keeps the strip's number but does not show it yet)
 //   a blank line between strips. Lines starting with # are ignored. Strips are numbered in file order.
@@ -11,13 +12,13 @@
   // What a stage direction makes the drawing do. First match wins. Anything else is printed as a small stage note.
   const ACTS = [[/(blade|knife|dagger).*cup|cup.*(blade|knife|dagger)/i, 'bladecup'], [/trap.*(blade|knife|dagger)|(blade|knife|dagger).*trap/i, 'trapblade'], [/monocle/i, 'monocle'], [/martini/i, 'martini'], [/\btv\b|television/i, 'tv'], [/\beat(ing|s)?\b/i, 'eat'],
     [/arms (sky|up)/i, 'up'], [/drool/i, 'drool'], [/tongue/i, 'tongue'], [/insignia|chain of office/i, 'insignia'], [/\btray\b/i, 'tray'],
-    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts'], [/periodic table/i, 'table'], [/\bhat\b/i, 'hat'], [/dishwasher/i, 'dishwasher'], [/ak.?47|kalashnikov|rifle|\bgun\b/i, 'rifle'], [/kitten/i, 'kitten'], [/cross(es|ed|ing)? (out|off)/i, 'list'], [/\bexited\b|walk(s|ed|ing)? (off|away)|call(s|ing)? after/i, 'calling'], [/sit(s|ting)? on .*\bbed\b/i, 'bedsit'], [/(look|peek|peer)(s|ing)? (a)?round (the |her |his )?door/i, 'peek']];
+    [/mouth ?full/i, 'mouthfull'], [/grin/i, 'grin'], [/heart/i, 'hearts'], [/periodic table/i, 'table'], [/\bhat\b/i, 'hat'], [/dishwasher/i, 'dishwasher'], [/ak.?47|kalashnikov|rifle|\bgun\b/i, 'rifle'], [/kitten/i, 'kitten'], [/cross(es|ed|ing)? (out|off)/i, 'list'], [/\bexited\b|walk(s|ed|ing)? (off|away)|call(s|ing)? after/i, 'calling'], [/sit(s|ting)? on .*\bbed\b/i, 'bedsit'], [/(look|peek|peer)(s|ing)? (a)?round (the |her |his )?door/i, 'peek'], [/\bloom(s|ed|ing)?\b/i, 'loom'], [/vacuum|hoover/i, 'vacuum'], [/\b(a)?round (the |a )?corner\b/i, 'corner'], [/out of shot|rac(es|ed|ing) off|(runs?|running|bounds?|bounding) off/i, 'offshot']];
   const FX = [[/conker/i, 'conkers'], [/\bdim|gone dark|gloom/i, 'dim']];
   const first = (list, d) => { for (const [rx, v] of list) if (rx.test(d)) return v; return ''; };
-  const SPEAKER = /^(baby ?bun|brush|spike|bun|pony)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
+  const SPEAKER = /^(baby ?bun ?2|baby ?bun|brush|spike|bun|pony|dog)\s*(?:\(([^):]*)\)?)?\s*:\s*(.*)$/i;   // forgiving about a missing ")"
   // For a list being crossed out: the heading is whatever the direction has in quotes, and the entry is what comes after "crosses out".
   const listOf = (dir) => { const t = /[“"]([^”"]+)[”"]/.exec(dir), e = /cross\w*\s+(?:out|off)\s+(.+?)\s+(?:in|on|from|off)\s+(?:her|his|their|the|a|an|my)\b/i.exec(dir); return { title: t ? t[1].trim() : '', struck: e ? e[1].trim() : '' }; };
-  const WHO = { spike: 'brush', 'baby bun': 'babybun' };   // Spike was called Brush at first; the drawing code still knows him as brush
+  const WHO = { spike: 'brush', 'baby bun': 'babybun', 'baby bun 2': 'babybun2', 'baby bun2': 'babybun2', 'babybun 2': 'babybun2' };   // Spike was called Brush at first; the drawing code still knows him as brush
 
   function parse(text) {
     const strips = [];
@@ -37,6 +38,7 @@
         const name = m[1].toLowerCase().replace(/\s+/g, ' ');
         const beat = { who: WHO[name] || name, dir, act: first(ACTS, dir), fx: first(FX, dir), text: m[3].trim() };
         if (beat.act === 'list') beat.list = listOf(dir);
+        if (/mutter|under (his|her|their) breath|to (him|her|them)sel(f|ves)\b/i.test(dir)) beat.quiet = true;   // said under the breath: drawn smaller and greyer, on a broken speech line
         cur.beats.push(beat);
       } else if ((m = /^source\s*:\s*(.*)$/i.exec(line))) {
         cur.credit = cur.credit ? cur.credit + '. ' + m[1].trim() : m[1].trim();
@@ -67,6 +69,7 @@
       if (cast.includes('babybun')) s.scene.bedroom = true;   // Bun's small daughter is only ever seen at bedtime, in her room
       if (s.beats.some((b) => b.act === 'tv')) s.scene.tv = true;
       if (s.beats.some((b) => b.act === 'table')) s.scene.table = true;   // a chart on the wall stays there
+      if (s.beats.some((b) => b.act === 'vacuum')) s.scene.vacuum = true;   // so does a vacuum cleaner, once someone has been using it
       for (const b of s.beats) if (b.list && s.listItems) b.list.items = s.listItems;
       if (!s.beats.length) s.held = true;   // a title with nothing under it is not a strip yet
     });

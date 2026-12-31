@@ -116,12 +116,25 @@ const CAST = {
   brush: { name: 'Spike', tall: 1.07 },   // he was Brush at first; the code still calls him that
   pony: { name: 'Pony', tall: 0.97 },
   babybun: { name: 'Baby Bun', tall: 0.6 },   // Bun's small daughter: drawn as a little Bun
+  dog: { name: 'Dog', dog: true },   // a big Labrador, on four legs: drawn by dogParts, not as a person
+  babybun2: { name: 'Baby Bun 2', tall: 0.64, head: 0.8, arm: 0.66, pen: 0.88 },   // Bun's small son. head, arm, pen: a child's smaller head, shorter limbs and lighter line
 };
 HAIR.babybun = HAIR.bun;
+// Straight hair, seen from the front: a smooth mop over the crown that hangs to the ears, with a short fringe cut straight across the brow.
+HAIR.babybun2 = function (cy, r, sw, rand) {
+  const line = n1(sw * 0.56), thin = n1(sw * 0.42), j = () => (rand() - 0.5) * r * 0.05;
+  const dome = [[-1.16, 0.10], [-1.20, -0.50], [-0.80, -1.12], [0, -1.36], [0.80, -1.12], [1.20, -0.50], [1.16, 0.10]].map((p) => [p[0] * r + j(), cy + p[1] * r + j()]);
+  const under = [[0.90, 0.06], [0.82, -0.44], [0.48, -0.52], [0.30, -0.40], [0.02, -0.54], [-0.26, -0.42], [-0.52, -0.54], [-0.82, -0.44], [-0.90, 0.06]].map((p) => [p[0] * r, cy + p[1] * r]);
+  let s = '<path d="' + spline(dome, false) + under.map((p) => ' L' + P(p)).join('') + ' Z" fill="' + PAPER + '" stroke-width="' + line + '"/>';
+  for (const [x, y0, y1] of [[-0.56, -1.06, -0.60], [-0.14, -1.20, -0.62], [0.34, -1.14, -0.48]])
+    s += '<path d="M' + n1(x * r + j()) + ' ' + n1(cy + y0 * r) + ' L' + n1(x * r + j()) + ' ' + n1(cy + y1 * r) + '" stroke-width="' + thin + '"/>';
+  return s;
+};
 
 // Arms only: [elbow, hand] for the front arm and the back arm, in head radii from the shoulder (x forward, y down).
 const POSES = {
   stand: { f: [[0.55, 1.75], [0.80, 3.45]], b: [[-0.55, 1.75], [-0.80, 3.45]] },
+  push: { f: [[0.95, 1.05], [2.05, 1.30]], b: [[0.70, 1.30], [1.85, 1.55]] },   // both hands out in front, on a handle
   tell: { f: [[1.25, 1.35], [2.55, -0.25]], b: [[-0.55, 1.75], [-0.75, 3.45]] },
   point: { f: [[1.75, 0.35], [3.45, -0.45]], b: [[-0.55, 1.75], [-0.80, 3.45]] },
   hips: { f: [[1.75, 1.45], [0.45, 2.55]], b: [[-1.75, 1.45], [-0.45, 2.55]] },
@@ -137,7 +150,7 @@ const POSES = {
   call: { f: [[1.30, 0.20], [1.12, -1.22]], b: [[1.50, 0.95], [2.85, 0.90]] },
 };
 // What a stage direction does to the pose, when the direction is one the code can draw.
-const ACT_POSE = { monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready', kitten: 'cuddle', list: 'cross', calling: 'call', bedsit: 'stand', peek: 'stand' };
+const ACT_POSE = { offshot: 'stand', corner: 'stand', vacuum: 'push', loom: 'hips', monocle: 'hips', martini: 'hold', eat: 'eat', mouthfull: 'eat', tray: 'tray', up: 'up', tv: 'point', grin: 'hips', insignia: 'shrug', drool: 'stand', tongue: 'tell', hearts: 'tell', bladecup: 'shrug', trapblade: 'shrug', table: 'think', hat: 'hips', dishwasher: 'point', rifle: 'ready', kitten: 'cuddle', list: 'cross', calling: 'call', bedsit: 'stand', peek: 'stand' };
 const DRAWN = Object.keys(ACT_POSE);
 
 const STYLES = {
@@ -318,31 +331,32 @@ function insignia(r, shY, sw) {
 
 // A whole figure, facing right, feet at (0,0). r = head radius. act = a drawn stage direction, or ''.
 function figureParts(who, pose, r, styleName, look, act) {
-  const st = STYLES[styleName], c = CAST[who], sw = r * st.sw * 2;
+  const st = STYLES[styleName], c = CAST[who], sw = r * st.sw * 2 * (c.pen || 1);
+  const rh = r * (c.head || 1), ak = c.arm || 1;   // a child has a smaller head and shorter arms and stride; for a grown-up both factors are 1
   const rand = mulberry32(hash(who + '/' + pose + '/' + styleName));
   const leg = r * 3.5 * c.tall, torso = r * 2.9 * c.tall;
-  const hipY = -leg, neckY = hipY - torso, cy = neckY - r, shY = neckY + r * 0.55;
+  const hipY = -leg, neckY = hipY - torso, cy = neckY - rh, shY = neckY + r * 0.55 * ak;
   const amp = r * st.wob;
   let s = '';
   s += '<path d="' + limb([[0, neckY], [0, hipY]], rand, amp) + '"/>';
-  s += '<path d="' + limb([[0, hipY], [-r * 0.95, 0]], rand, amp) + ' l' + n1(r * 0.75) + ' ' + n1(r * 0.05) + '"/>';
-  s += '<path d="' + limb([[0, hipY], [r * 0.85, 0]], rand, amp) + ' l' + n1(r * 0.75) + ' ' + n1(r * 0.05) + '"/>';
+  s += '<path d="' + limb([[0, hipY], [-r * 0.95 * ak, 0]], rand, amp) + ' l' + n1(r * 0.75 * ak) + ' ' + n1(r * 0.05) + '"/>';
+  s += '<path d="' + limb([[0, hipY], [r * 0.85 * ak, 0]], rand, amp) + ' l' + n1(r * 0.75 * ak) + ' ' + n1(r * 0.05) + '"/>';
   const p = POSES[pose] || POSES.stand;
   if (act === 'kitten') s += kitten(r * 1.55, shY + r * 0.95, r * 1.2, sw);   // behind the arms, so she is holding it
-  for (const arm of [p.b, p.f]) s += '<path d="' + limb([[0, shY], [arm[0][0] * r, shY + arm[0][1] * r], [arm[1][0] * r, shY + arm[1][1] * r]], rand, amp) + '"/>';
+  for (const arm of [p.b, p.f]) s += '<path d="' + limb([[0, shY], [arm[0][0] * r * ak, shY + arm[0][1] * r * ak], [arm[1][0] * r * ak, shY + arm[1][1] * r * ak]], rand, amp) + '"/>';
   if (act === 'kitten') for (const u of [1.32, 1.8]) s += '<ellipse cx="' + n1(u * r) + '" cy="' + n1(shY + r * (1.75 + (u - 0.70) * 0.0645) - r * 0.05) + '" rx="' + n1(r * 0.17) + '" ry="' + n1(r * 0.13) + '" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.6) + '"/>';   // its front paws, hooked over her arm
   if (act === 'insignia') s += insignia(r, shY, sw);
-  const head = headParts(who, cy, r, sw, st, rand, look, act);
+  const head = headParts(who, cy, rh, sw, st, rand, look, act);
   s += act === 'list' ? '<g transform="rotate(17 0 ' + n1(neckY) + ')">' + head + '</g>' : head;   // head bowed over the list
-  const crownY = cy - r * (who === 'bun' ? 2.62 : who === 'brush' ? 2.2 : 1.12), crownX = who === 'bun' ? -r * 0.22 : 0;
+  const crownY = cy - rh * (who === 'bun' ? 2.62 : who === 'brush' ? 2.2 : 1.12), crownX = who === 'bun' ? -r * 0.22 : 0;
   s += propsFor(act, { r, cy, shY, sw, fh: [p.f[1][0] * r, shY + p.f[1][1] * r], bh: [p.b[1][0] * r, shY + p.b[1][1] * r], crownX, crownY });
-  let top = cy - r * 2.5;
+  let top = c.head ? cy - rh * 1.75 : cy - r * 2.5;
   if (act === 'martini') top = crownY - r * 3.0;
   if (act === 'hearts') top = cy - r * 4.2;
   if (act === 'hat') top = crownY - r * 3.95;
-  if (pose === 'up') top = Math.min(top, shY - r * 2.6);
+  if (pose === 'up') top = Math.min(top, shY - r * 2.6 * ak);
   const tailTop = who === 'bun' ? Math.min(top, cy - r * 3.2) : top;   // her knot stands above the rest of her hair: the speech line stops short of it
-  return { svg: s, top, sw, tailTop, pen: [p.f[1][0] * r + r * 0.3, shY + p.f[1][1] * r - r * 0.8] };   // pen: where a pen in the front hand touches the paper
+  return { svg: s, top, sw, tailTop, pen: [p.f[1][0] * r + r * 0.3, shY + p.f[1][1] * r - r * 0.8], hand: [p.f[1][0] * r * ak, shY + p.f[1][1] * r * ak] };   // pen: where a pen in the front hand touches the paper
 }
 function headParts(who, cy, r, sw, st, rand, look, act) {
   const pts = [];
@@ -391,7 +405,7 @@ function bustParts(who, r, look, act) {
   if (!mouthAct) s += '<path d="M' + n1(r * 0.28) + ' ' + n1(cy + r * 0.50) + ' q' + n1(r * 0.2) + ' ' + n1(r * 0.07) + ' ' + n1(r * 0.4) + ' 0" stroke-width="' + n1(sw * 0.6) + '"/>';
   return { svg: s, sw };
 }
-const G = (inner, x, y, face, sw) => '<g transform="translate(' + n1(x) + ' ' + n1(y) + ') scale(' + (face < 0 ? -1 : 1) + ' 1)" stroke-width="' + n1(sw) + '">' + inner + '</g>';
+const G = (inner, x, y, face, sw, k) => '<g transform="translate(' + n1(x) + ' ' + n1(y) + ') scale(' + (k && k !== 1 ? (face < 0 ? -k : k) + ' ' + k : (face < 0 ? -1 : 1) + ' 1') + ')" stroke-width="' + n1(sw) + '">' + inner + '</g>';   // k: drawn larger than life
 const SVG_ATTRS = 'fill="none" stroke="' + INK + '" stroke-linecap="round" stroke-linejoin="round"';
 
 // ---- things that stand in the panel rather than on a person ----
@@ -467,6 +481,67 @@ function tableSvg(x, y, sw) {
 }
 
 // A plain dishwasher on the floor, centred at x: no arms, no legs. It just sits there being told what it may have.
+// A big Labrador, side on and facing right: a long deep body on sturdy legs, a broad head with a blunt square muzzle, a drop ear, a thick tail that wags, a tongue out.
+// mode: 'stand'; 'go' (turned to leave, a front paw lifted); 'bounce' (up on the hind legs with excitement); 'run' (flat out, off the ground).
+// r here is the dog's own unit (the caller passes a scaled one). headX: where the head is, for the speech line.
+function dogParts(mode, r, styleName, talking) {
+  const st = STYLES[styleName], sw = 14.5 * st.sw * 2, rand = mulberry32(hash('dog/' + mode + '/' + styleName)), amp = r * st.wob * 0.4;
+  const run = mode === 'run', bounce = mode === 'bounce', up = run ? 0.3 : 0, p = (x, y) => [x * r, -(y + up) * r];
+  const thin = 'stroke-width="' + n1(sw * 0.55) + '"', mid = 'stroke-width="' + n1(sw * 0.75) + '"';
+  const shape = (pts, extra) => '<path d="' + spline(pts.map((q) => p(q[0], q[1])), true) + '" fill="' + PAPER + '"' + (extra ? ' ' + extra : '') + '/>';
+  const leg = (pts) => path(limb(pts.map((q) => p(q[0], q[1])), rand, amp)), paw = (x) => path('M' + P([x * r, 0]) + ' l' + n1(r * 0.30) + ' 0');
+  let s = '';
+  if (run) s += leg([[-1.30, 1.55], [-2.05, 1.05], [-2.65, 0.85]]) + leg([[-1.02, 1.48], [-1.75, 0.80], [-2.25, 0.45]]) + leg([[1.05, 1.45], [1.90, 1.05], [2.50, 1.15]]) + leg([[1.32, 1.48], [2.05, 0.75], [2.70, 0.70]]);
+  else {
+    s += leg([[-1.30, 1.50], [-1.58, 0.80], [-1.42, 0]]) + paw(-1.42) + leg([[-1.02, 1.45], [-1.22, 0.80], [-1.04, 0]]) + paw(-1.04);   // hind legs, bent at the hock
+    if (bounce) s += leg([[1.05, 1.40], [1.48, 0.92], [1.38, 0.50]]) + leg([[1.32, 1.45], [1.80, 1.08], [1.80, 0.64]]);   // front paws in the air
+    else if (mode === 'go') s += leg([[1.05, 1.40], [1.02, 0]]) + paw(1.02) + leg([[1.32, 1.45], [1.78, 1.00], [1.66, 0.52]]);   // one paw lifted, about to be off
+    else s += leg([[1.05, 1.40], [1.02, 0]]) + paw(1.02) + leg([[1.32, 1.45], [1.38, 0]]) + paw(1.38);
+  }
+  // the thick tail, carried high (streaming out behind at a run), and its wag
+  s += shape(run ? [[-1.55, 2.12], [-2.20, 2.32], [-2.85, 2.26], [-2.20, 2.06], [-1.62, 1.80]] : [[-1.55, 2.12], [-2.10, 2.55], [-2.62, 2.80], [-2.22, 2.30], [-1.62, 1.78]]);
+  if (!run) for (const [a, c, e] of [[[-2.22, 3.12], [-2.62, 3.20], [-2.90, 3.00]], [[-2.98, 2.62], [-2.86, 2.34], [-2.56, 2.22]]])
+    s += '<path d="M' + P(p(a[0], a[1])) + ' Q' + P(p(c[0], c[1])) + ' ' + P(p(e[0], e[1])) + '" ' + thin + '/>';
+  // body and neck in one piece: level back, deep chest, the neck rising to the head
+  s += shape([[-1.62, 2.05], [-1.20, 2.42], [0, 2.40], [0.95, 2.55], [1.55, 3.05], [1.95, 2.55], [1.60, 1.80], [1.35, 1.30], [0.50, 1.25], [-0.40, 1.36], [-1.10, 1.42], [-1.60, 1.62]]);
+  // the head: tongue, jaw, muzzle, skull, nose, eye, ear
+  s += '<path d="M' + P(p(2.60, 2.60)) + ' Q' + P(p(2.56, 2.14)) + ' ' + P(p(2.76, 2.12)) + ' Q' + P(p(2.92, 2.16)) + ' ' + P(p(2.86, 2.62)) + '" fill="' + PAPER + '" ' + thin + '/>';
+  if (talking) s += '<path d="M' + P(p(2.40, 2.52)) + ' L' + P(p(2.98, 2.34)) + '" ' + mid + '/>';   // the jaw dropped: mouth open
+  s += shape([[2.36, 3.16], [2.98, 3.04], [3.10, 2.68], [2.44, 2.56]]);
+  const h = p(1.98, 2.92), nose = p(3.06, 2.96), eye = p(2.14, 3.06);
+  s += '<circle cx="' + n1(h[0]) + '" cy="' + n1(h[1]) + '" r="' + n1(r * 0.52) + '" fill="' + PAPER + '"/>';
+  s += '<circle cx="' + n1(nose[0]) + '" cy="' + n1(nose[1]) + '" r="' + n1(r * 0.11) + '" fill="' + INK + '" stroke="none"/><circle cx="' + n1(eye[0]) + '" cy="' + n1(eye[1]) + '" r="' + n1(r * 0.065) + '" fill="' + INK + '" stroke="none"/>';
+  s += shape([[1.56, 3.34], [1.98, 3.44], [1.98, 3.00], [1.72, 2.40], [1.48, 2.80]], mid);   // the ear, hanging
+  if (bounce) s = '<g transform="rotate(-17 ' + n1(-1.25 * r) + ' 0)">' + s + '</g>' + path('M' + n1(r * 0.95) + ' -1.5 q' + n1(r * 0.3) + ' -3.2 ' + n1(r * 0.6) + ' 0', thin) + path('M' + n1(r * 1.80) + ' -1.5 q' + n1(r * 0.25) + ' -2.8 ' + n1(r * 0.5) + ' 0', thin);   // and the little hops under the paws
+  const top = -(bounce ? 4.55 : run ? 2.80 : 3.60) * r;
+  return { svg: s, top, sw, tailTop: top, pen: [0, 0], hand: [0, 0], headX: (bounce ? 0.98 : 1.98) * r };
+}
+// The streaks and dust behind something low that has just shot off. (x, ground): where it now is; side: the way it went.
+function dashSvg(x, side, ground, sw) {
+  const q = (u, v) => n1(x - side * u) + ' ' + n1(ground - v), thin = 'stroke-width="' + n1(sw * 0.5) + '"';
+  let g = '';
+  for (const [u0, u1, v] of [[62, 92, 42], [58, 110, 28], [64, 90, 14]]) g += path('M' + q(u0, v) + ' L' + q(u1, v), thin);
+  return g + path('M' + q(60, 3) + ' q' + n1(-side * 4) + ' -8 ' + n1(-side * 10) + ' -3 q' + n1(-side * 5) + ' -9 ' + n1(-side * 12) + ' -1 q' + n1(-side * 6) + ' -5 ' + n1(-side * 9) + ' 3', thin);
+}
+
+// A plain upright vacuum cleaner: a head on the floor, a stick with a bag on it, a loop to hold, and a flex trailing away.
+// (x, ground) is the middle of the head. grip: where the hands hold the top of the stick while it is in use; without it, it stands upright.
+// side: the way the flex trails off (-1 left, 1 right).
+function vacuumSvg(x, ground, sw, side, grip) {
+  const foot = [x, ground - 6], top = grip || [x, ground - 50];
+  const dx = top[0] - foot[0], dy = top[1] - foot[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, px = -uy, py = ux;
+  const at = (t, o) => [foot[0] + ux * L * t + px * o, foot[1] + uy * L * t + py * o];
+  let s = '<g stroke-width="' + n1(sw * 0.75) + '">';
+  const flex = [at(0.16, -side * 5.5), [x + side * 16, ground - 9], [x + side * 23, ground - 2], [x + side * 31, ground - 6], [x + side * 44, ground - 2.5]];
+  s += '<path d="' + spline(flex, false) + '" stroke-width="' + n1(sw * 0.5) + '"/>';
+  s += path('M' + P(foot) + ' L' + P(top));
+  s += '<path d="' + spline([at(0.12, 5.5), at(0.12, -5.5), at(0.56, -6.5), at(0.62, 0), at(0.56, 6.5)], true) + '" fill="' + PAPER + '"/>';
+  s += path('M' + P(at(0.24, -5.6)) + ' L' + P(at(0.24, 5.6)), 'stroke-width="' + n1(sw * 0.45) + '"');
+  if (!grip) s += '<ellipse cx="' + n1(top[0]) + '" cy="' + n1(top[1] - 3) + '" rx="2.8" ry="3.6" fill="' + PAPER + '"/>';
+  s += '<rect x="' + n1(x - 13) + '" y="' + n1(ground - 7.5) + '" width="26" height="7.5" rx="3" fill="' + PAPER + '"/>';
+  return s + '</g>';
+}
+
 function dishwasherSvg(x, ground, sw) {
   const w = 46, h = 56, L = x - w / 2, T = ground - h;
   const line = (pts, extra) => path('M' + pts.map((p) => n1(p[0]) + ' ' + n1(p[1])).join(' L'), extra);
@@ -543,27 +618,42 @@ function poseFor(beat, speaking) {
   return 'tell';
 }
 // strip: { cast: [who…], beats: [{who, text, act, dir}], scene: {clock, tv} }
+const LOOM = 1.3, DOG = 1.3;   // DOG: the dog's unit against a person's head: a big dog
 function stripFull(strip, styleName) {
   if (strip.scene && strip.scene.bedroom) return bedroomStrip(strip, styleName);
   const cast = strip.cast, n = cast.length, r = 14.5, W = 330;
   const xs = n === 3 ? [52, 165, 278] : [86, 244];
+  // A vacuum cleaner stays where it was used: on the outer side of whoever used it.
+  const vb = strip.scene && strip.scene.vacuum ? strip.beats.find((b) => b.act === 'vacuum') : null, vk = vb ? cast.indexOf(vb.who) : -1, vside = vk === n - 1 ? 1 : -1, vx = vk >= 0 ? xs[vk] + vside * 46 : 0;
+  // Someone who comes round a corner is not in the room before that. The corner is at their end of the frame, and is drawn up to the frame they appear in.
+  const ci = strip.beats.findIndex((b) => b.act === 'corner'), ck = ci >= 0 ? cast.indexOf(strip.beats[ci].who) : -1, cside = ck === 0 ? -1 : 1, wallX = cside > 0 ? 274 : 56;
+  // A dog that races out of shot: in that frame only its back end is left at the edge; in the frame before, if someone else is talking, it has already turned to go.
+  const oi = strip.beats.findIndex((b) => b.act === 'offshot' && CAST[b.who].dog), ok = oi >= 0 ? cast.indexOf(strip.beats[oi].who) : -1, oside = ok === 0 ? -1 : 1, ox = oside > 0 ? W - 12 : 12;   // far enough in that the rump, back legs and tail still show
   let out = '';
   strip.beats.forEach((b, i) => {
-    const si = cast.indexOf(b.who);
+    const off = i === oi, turning = ok >= 0 && i === oi - 1 && cast.indexOf(b.who) !== ok;
+    const si = cast.indexOf(b.who), loom = b.act === 'loom', using = b.act === 'vacuum', wall = ci >= 0 && i <= ci, peek = i === ci, away = (k) => wall && k === ck;   // loom: the speaker towers, hands on hips, and the others throw up their arms
     const figs = cast.map((who, k) => {
       const speaking = k === si;
+      if (CAST[who].dog) return dogParts(speaking ? (off ? 'run' : 'bounce') : turning && k === ok ? 'go' : 'stand', r * DOG, styleName, speaking && !!b.text);
       const act = speaking && DRAWN.includes(b.act) ? b.act : '';
-      return figureParts(who, speaking ? poseFor(b, true) : 'stand', r, styleName, 'at', act);
+      return figureParts(who, speaking ? poseFor(b, true) : loom ? 'up' : 'stand', r, styleName, 'at', act);
     });
+    const big = (k) => loom && k === si ? LOOM : 1;   // whoever looms is drawn larger than life
     const face = cast.map((who, k) => k === 0 ? 1 : k === n - 1 ? -1 : (si < k ? -1 : 1));
-    const need = Math.max(...figs.map((f) => -f.top)) + 6 + 20;
+    if (using) face[si] = vside;   // turned to the job, back to the others
+    if (off || turning) face[ok] = oside;   // heading out of the frame
+    const need = Math.max(...figs.map((f, k) => -f.top * big(k))) + 6 + 20 + (loom ? 10 : 0);   // a little more headroom, so the speech line is not a stub
     const H = Math.max(b.fx === 'conkers' ? 214 : 184, Math.ceil(need)), ground = H - 6;
-    const sp = figs[si], sx = xs[si], topY = ground + sp.top;
+    const at = (k) => off && k === ok ? ox : CAST[cast[k]].dog ? xs[k] + (k === 0 ? 22 : k === n - 1 ? -22 : 0) : xs[k];   // where each one stands
+    const sp = figs[si], sx = xs[si], topY = ground + sp.top * big(si);
     const lean = si === 0 ? -1 : si === n - 1 ? 1 : 0;
     const rand = mulberry32(hash('tail' + i + b.who));
-    const tail = limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, ground + sp.tailTop - 5)]], rand, 2.2);
+    const hx = peek ? wallX - cside * 12 : off && si === ok ? ox - oside * 22 : sp.headX ? at(si) + face[si] * sp.headX - lean * 4 : sx;   // round a corner, the head is where the speech line goes
+    const tl = peek ? -cside : lean;   // round a corner the line leans into the room, clear of the wall
+    const tail = limb([[hx + tl * 14, 2], [hx + tl * 4, Math.max(8, ground + sp.tailTop * big(si) - 5 + (peek ? 9 : 0))]], rand, 2.2);
     const silent = !b.text && !b.held, closeUp = b.act === 'list' && !!b.list, gone = b.act === 'calling', alone = closeUp || gone;   // a frame with nothing said; a close-up on whoever is at the list; the other one has just left
-    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + (silent ? '' : ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + (b.act === 'kitten' ? '; a small kitten with very big ears, held against the chest in both arms' : '') + (closeUp ? '; alone in the frame, head bowed, striking a name off a list pinned up beside her' : '') + (gone ? '; alone in the frame, a hand to the mouth, calling after the other, who has just gone' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
+    let svg = '<svg role="img" aria-label="' + cast.map((w) => CAST[w].name).join(', ') + '; ' + CAST[b.who].name + (silent ? '' : ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + (b.fx === 'conkers' ? '; conkers on strings raining down around them' : '') + (b.fx === 'dim' ? '; the light has gone dim' : '') + (strip.scene && strip.scene.fire ? '; a fire burning in the hearth' : '') + (strip.scene && strip.scene.table ? '; on the wall, a piece of the periodic table with gold and mercury side by side' : '') + (b.act === 'dishwasher' ? '; between them, a plain dishwasher' : '') + (b.act === 'rifle' ? '; a big rifle held in both hands across the body, pointing up and over the other’s head' : '') + (b.act === 'kitten' ? '; a small kitten with very big ears, held against the chest in both arms' : '') + (closeUp ? '; alone in the frame, head bowed, striking a name off a list pinned up beside her' : '') + (gone ? '; alone in the frame, a hand to the mouth, calling after the other, who has just gone' : '') + (vk >= 0 ? (using ? '; ' + CAST[b.who].name + ' pushing an upright vacuum cleaner, back turned' : '; an upright vacuum cleaner standing where it was left') : '') + (wall ? (peek ? '; ' + CAST[b.who].name + ' looking round the corner of a wall, fingers on its edge' : '; ' + CAST[cast[ck]].name + ' is not in the room yet; the corner of a wall at the side') : '') + (b.quiet ? '; said under the breath' : '') + (cast.some((w) => CAST[w].dog) ? '; the dog, a big Labrador, ' + (off ? 'racing out of the frame, only its back end still in shot, streaks and dust behind it' : CAST[b.who].dog ? 'up on its hind legs with excitement, tail wagging' : turning ? 'already turned to go, one paw lifted' : 'standing, tail wagging') : '') + (loom ? '; ' + CAST[b.who].name + ' drawn larger than life, hands on hips, and ' + cast.filter((w) => w !== b.who).map((w) => CAST[w].name).join(' and ') + ' with arms thrown up' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + '>';
     if (strip.scene && strip.scene.clock) svg += clockSvg(165, 40, 17, sp.sw);
     if (strip.scene && strip.scene.sun) svg += sunSvg(165, 34, 11, sp.sw, b.fx !== 'dim');
     if (strip.scene && strip.scene.table) svg += tableSvg(123, ground - 170, sp.sw);
@@ -572,17 +662,26 @@ function stripFull(strip, styleName) {
       keep.push([sx + lean * 9 - 16, 0, sx + lean * 9 + 16, Math.max(8, topY)]);   // the speech tail
       svg += conkerRain(W, H, ground, keep, sp.sw, strip.no + '/' + i);
     }
-    if (!silent) svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"/>';
+    if (!silent) svg += '<path d="' + tail + '" stroke-width="' + n1(sp.sw * 0.55) + '"' + (b.quiet ? ' stroke-dasharray="3.5 4.5"' : '') + '/>';
     if (strip.scene && strip.scene.tv) svg += tvSvg(165, ground, sp.sw);
     if (b.act === 'dishwasher') svg += dishwasherSvg(165, ground, sp.sw);   // only in the frame whose direction names it
+    if (vk >= 0) svg += vacuumSvg(vx, ground, sp.sw / (CAST[b.who].pen || 1), vside, using ? [xs[si] + face[si] * sp.hand[0], ground + sp.hand[1]] : null);   // behind the people, so hands lie over its handle
     if (strip.scene && strip.scene.fire) svg += fireSvg(n === 3 ? 165 : 272, ground, sp.sw);
     if (closeUp) svg += listSvg(sx + face[si] * sp.pen[0], ground + sp.pen[1], face[si], b.list, sp.sw, strip.no + '/' + i, W);   // behind her, so her arm and pen lie over it
     if (gone) svg += goneSvg(face[si] < 0 ? 12 : W - 12, face[si], ground, sp.sw);   // he went off the way she is facing
-    figs.forEach((f, k) => { if (alone && k !== si) return; svg += G(f.svg, xs[k], ground, face[k], f.sw); });
+    if (off) svg += dashSvg(ox, oside, ground, sp.sw);
+    figs.forEach((f, k) => { if ((alone && k !== si) || away(k)) return; svg += G(f.svg, at(k), ground, face[k], f.sw, big(k)); });
+    if (wall) {   // the wall they come round: its edge and the floor line along it; whoever looks round it is drawn first, so the wall hides the rest of them
+      const edge = cside > 0 ? W : 0, thin = 'stroke-width="' + n1(sp.sw * 0.6) + '"', who = strip.beats[ci].who, fsw = figs[ck].sw;
+      if (peek) svg += G(headParts(who, 0, r * (CAST[who].head || 1), fsw, STYLES[styleName], mulberry32(hash(who + '/corner')), 'at', ''), wallX - cside * 12, ground - 98, -cside, fsw) + path('M' + n1(wallX - cside * 8) + ' ' + n1(ground - 84.5) + ' L' + n1(wallX) + ' ' + n1(ground - 74), 'stroke-width="' + n1(fsw) + '"');
+      svg += '<rect x="' + n1(Math.min(wallX, edge)) + '" y="0" width="' + n1(Math.abs(edge - wallX)) + '" height="' + H + '" fill="' + PAPER + '" stroke="none"/>';
+      svg += path(limb([[wallX, 6], [wallX, ground]], mulberry32(hash('corner/' + strip.no)), 1.2), 'stroke-width="' + n1(sp.sw * 0.8) + '"') + path('M' + n1(wallX) + ' ' + n1(ground) + ' L' + n1(edge - cside * 4) + ' ' + n1(ground), thin);
+      if (peek) for (const v of [62, 56.5, 51]) svg += path('M' + n1(wallX + cside) + ' ' + n1(ground - v) + ' q' + n1(-cside * 5.5) + ' 0.3 ' + n1(-cside * 5.5) + ' 2.6 q0 2.3 ' + n1(cside * 5.5) + ' 2.4', 'fill="' + PAPER + '" ' + thin);   // fingers round the edge
+    }
     if (b.fx === 'dim') svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="7" fill="' + INK + '" stroke="none" opacity="0.2"/>';   // the light turned down over the whole frame
     svg += '</svg>';
     const align = si === 0 ? 'flex-start' : si === n - 1 ? 'flex-end' : 'center';
-    out += '<div class="beat"' + (i > 0 && strip.scene && strip.scene.fire ? ' style="margin-top:16px"' : '') + '>' + (silent ? '' : words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : ''))) + svg;
+    out += '<div class="beat"' + (i > 0 && strip.scene && strip.scene.fire ? ' style="margin-top:16px"' : '') + '>' + (silent ? '' : words(b, 'align-self:' + align + (align === 'center' ? ';text-align:center' : '') + (b.quiet ? ';font-size:15px;color:' + QUIET : ''))) + svg;
     if (b.dir && !DRAWN.includes(b.act) && !b.fx) out += '<p class="dir">(' + esc(b.dir) + ')</p>';   // a direction the drawing does not know yet is printed, so nothing is lost silently
     out += '</div>';
   });
