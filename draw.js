@@ -621,6 +621,7 @@ function poseFor(beat, speaking) {
 const LOOM = 1.3, DOG = 1.3;   // DOG: the dog's unit against a person's head: a big dog
 function stripFull(strip, styleName) {
   if (strip.scene && strip.scene.bedroom) return bedroomStrip(strip, styleName);
+  if (strip.scene && strip.scene.kitchen && strip.beats.every((b) => b.who === 'babybun' || b.who === 'bun')) return kitchenStrip(strip, styleName);
   const cast = strip.cast, n = cast.length, r = 14.5, W = 330;
   const xs = n === 3 ? [52, 165, 278] : [86, 244];
   // A vacuum cleaner stays where it was used: on the outer side of whoever used it.
@@ -688,28 +689,48 @@ function stripFull(strip, styleName) {
   return out;
 }
 // A child's bedroom at bedtime: Baby Bun tucked up in a bed along the left, a door at the right, a window with the moon.
-// Bun sits on the end of the bed, or has gone, or looks round the door (and stays there once she has).
+// Bun sits on the end of the bed, or has gone, or looks round the door (and stays there once she has). If Bun has no lines at all, she sits on the end of the bed throughout, listening.
+// From the frame where Baby Bun is "reading <title>", she sits up against the pillow and holds the book up, its cover towards us with the title on it.
 function bedroomStrip(strip, styleName) {
   const st = STYLES[styleName], W = 330, H = 184, g = H - 6, r = 14.5, rk = 10, sw = r * st.sw * 2, swk = rk * st.sw * 2, amp = r * st.wob;
   const bedL = 34, bedR = 214, mt = g - 42, kx = bedL + 37, ky = mt - 21, seatX = 196, doorX = 291, thin = 'stroke-width="' + n1(sw * 0.6) + '"';
+  const ri = strip.beats.findIndex((b) => b.act === 'read' && b.who === 'babybun'), title = ri >= 0 ? strip.beats[ri].book || '' : '';
+  const listening = !strip.beats.some((b) => b.who === 'bun'), hx = bedL + 33, hy = mt - 56;   // hx, hy: her head when she is sitting up
   let out = '', bunAt = 'away';
   strip.beats.forEach((b, i) => {
-    bunAt = b.act === 'bedsit' ? 'bed' : b.act === 'peek' ? 'door' : bunAt === 'door' ? 'door' : 'away';
+    bunAt = listening ? 'bed' : b.act === 'bedsit' ? 'bed' : b.act === 'peek' ? 'door' : bunAt === 'door' ? 'door' : 'away';
+    const up = ri >= 0 && i >= ri, grin = b.who === 'babybun' && b.act === 'grin';
     const silent = !b.text && !b.held, kid = b.who === 'babybun', rand = mulberry32(hash('bedroom/' + styleName)), rt = mulberry32(hash('tail' + i + b.who));
-    let svg = '<svg role="img" aria-label="Bun, Baby Bun; a bedroom at night, Baby Bun tucked up in bed' + (bunAt === 'bed' ? ', Bun sitting on the end of the bed' : bunAt === 'door' ? ', Bun looking round the door' : ', Bun gone') + (silent ? '' : '; ' + CAST[b.who].name + ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + ' stroke-width="' + n1(sw) + '">';
+    let svg = '<svg role="img" aria-label="Bun, Baby Bun; a bedroom at night, Baby Bun ' + (up ? 'sitting up in bed holding up a book' + (title ? ', “' + esc(title) + '”' : '') + (grin ? ', grinning' : '') : 'tucked up in bed') + (bunAt === 'bed' ? ', Bun sitting on the end of the bed' : bunAt === 'door' ? ', Bun looking round the door' : ', Bun gone') + (silent ? '' : '; ' + CAST[b.who].name + ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + ' stroke-width="' + n1(sw) + '">';
     // the window and the moon
     svg += '<g ' + thin + '><rect x="124" y="20" width="46" height="40" rx="2"/>' + path('M147 20 L147 60 M124 40 L170 40') + path('M139 26 a7.5 7.5 0 1 0 6 12 a6 6 0 0 1 -6 -12 Z', 'fill="' + PAPER + '"') + star(160, 30, 2.2, PAPER) + star(157, 51, 1.7, PAPER) + '</g>';
     // who is speaking
-    const sx = kid ? kx : bunAt === 'door' ? doorX - 12 : seatX, lean = kid ? -1 : 1, tipY = kid ? ky - rk * 3.2 : g - (bunAt === 'door' ? 98 : 46 + r * 2.9 + r) - r * 3.2;
+    const sx = kid ? (up ? hx : kx) : bunAt === 'door' ? doorX - 12 : seatX, lean = kid ? -1 : 1, tipY = kid ? (up ? hy : ky) - rk * 3.2 : g - (bunAt === 'door' ? 98 : 46 + r * 2.9 + r) - r * 3.2;
     if (!silent) svg += '<path d="' + limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, tipY - 5)]], rt, 2.2) + '" stroke-width="' + n1(sw * 0.55) + '"/>';
     // the bed: headboard, mattress, legs, pillow
     svg += path(limb([[bedL, g], [bedL, g - 88]], rand, amp)) + '<circle cx="' + bedL + '" cy="' + n1(g - 92) + '" r="3.4" fill="' + PAPER + '" ' + thin + '/>';
     svg += '<rect x="' + bedL + '" y="' + n1(mt) + '" width="' + (bedR - bedL) + '" height="15" rx="3" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>' + path(limb([[bedR - 30, mt + 15], [bedR - 30, g]], rand, amp));
-    svg += '<rect x="' + (bedL + 7) + '" y="' + n1(mt - 13) + '" width="54" height="14" rx="6.5" fill="' + PAPER + '" ' + thin + ' transform="rotate(-5 ' + (bedL + 34) + ' ' + n1(mt - 6) + ')"/>';
-    // Baby Bun: a small head on the pillow, the covers up to her chin
-    svg += G(headParts('bun', 0, rk, swk, st, mulberry32(hash('babybun/head')), 'at', ''), kx, ky, 1, swk);
-    svg += path('M' + n1(kx + 9) + ' ' + n1(mt - 9) + ' C' + n1(kx + 26) + ' ' + n1(mt - 27) + ' ' + n1(kx + 58) + ' ' + n1(mt - 17) + ' ' + n1(kx + 74) + ' ' + n1(mt - 21) + ' S' + n1(kx + 92) + ' ' + n1(mt - 5) + ' ' + n1(kx + 104) + ' ' + n1(mt - 4) + ' L' + n1(bedR - 3) + ' ' + n1(mt - 3) + ' L' + n1(bedR - 2) + ' ' + n1(mt + 7) + ' L' + n1(kx + 8) + ' ' + n1(mt + 7) + ' Z', 'fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"');
-    svg += path('M' + n1(kx + 12) + ' ' + n1(mt - 5) + ' q9 7 24 4', thin);
+    if (up) {
+      // sitting up: the pillow stood against the headboard, her back to it, knees up under the covers, the book held out in front of her
+      const rk2 = mulberry32(hash('babybun/reading')), drop = grin ? 7 : 0, bw = 34, bh = 44, bx = hx + 25, by = mt - 74 + drop, tilt = grin ? 7 : -3;
+      svg += '<rect x="' + (bedL + 4) + '" y="' + n1(mt - 49) + '" width="15" height="48" rx="6.5" fill="' + PAPER + '" ' + thin + ' transform="rotate(5 ' + (bedL + 11) + ' ' + n1(mt - 2) + ')"/>';
+      svg += path(limb([[hx - 1, hy + rk], [hx - 6, mt - 6]], rk2, amp * 0.5), 'stroke-width="' + n1(swk) + '"');
+      svg += path(limb([[hx - 2, hy + rk + 5], [hx + 12, hy + rk + 15 + drop * 0.5], [bx + 2, by + 24]], rk2, amp * 0.5), 'stroke-width="' + n1(swk) + '"') + path(limb([[hx - 2, hy + rk + 5], [hx + 9, hy + rk + 23 + drop * 0.4], [bx + 3, by + bh - 6]], rk2, amp * 0.5), 'stroke-width="' + n1(swk) + '"');
+      svg += path('M' + n1(hx - 10) + ' ' + n1(mt - 9) + ' C' + n1(hx + 6) + ' ' + n1(mt - 13) + ' ' + n1(hx + 20) + ' ' + n1(mt - 35) + ' ' + n1(hx + 36) + ' ' + n1(mt - 33) + ' S' + n1(hx + 66) + ' ' + n1(mt - 7) + ' ' + n1(hx + 84) + ' ' + n1(mt - 4) + ' L' + n1(bedR - 3) + ' ' + n1(mt - 3) + ' L' + n1(bedR - 2) + ' ' + n1(mt + 7) + ' L' + n1(hx - 11) + ' ' + n1(mt + 7) + ' Z', 'fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"');
+      svg += G(headParts('bun', 0, rk, swk, st, mulberry32(hash('babybun/head')), 'at', grin ? 'grin' : ''), hx, hy, 1, swk);
+      // the book: its cover towards us, a spine down the left, the title in two lines
+      const ws = title.split(/\s+/).filter(Boolean), half = Math.ceil(ws.length / 2), lines = ws.length > 1 ? [ws.slice(0, half).join(' '), ws.slice(half).join(' ')] : ws;
+      const fs = Math.min(8.5, (bw - 9) / (0.5 * Math.max(1, ...lines.map((l) => l.length))));
+      let bk = '<rect x="' + n1(bx) + '" y="' + n1(by) + '" width="' + bw + '" height="' + bh + '" rx="1.5" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>' + path('M' + n1(bx + 4) + ' ' + n1(by) + ' L' + n1(bx + 4) + ' ' + n1(by + bh), thin);
+      lines.forEach((l, k) => { bk += '<text x="' + n1(bx + 4 + (bw - 4) / 2) + '" y="' + n1(by + bh / 2 - (lines.length - 1) * 5 + k * 10.5 + 2) + '" font-size="' + n1(fs) + '" font-style="italic" text-anchor="middle" fill="' + INK + '" stroke="none">' + esc(l) + '</text>'; });
+      svg += '<g transform="rotate(' + tilt + ' ' + n1(bx + bw / 2) + ' ' + n1(by + bh) + ')">' + bk + '</g>';
+    } else {
+      svg += '<rect x="' + (bedL + 7) + '" y="' + n1(mt - 13) + '" width="54" height="14" rx="6.5" fill="' + PAPER + '" ' + thin + ' transform="rotate(-5 ' + (bedL + 34) + ' ' + n1(mt - 6) + ')"/>';
+      // Baby Bun: a small head on the pillow, the covers up to her chin
+      svg += G(headParts('bun', 0, rk, swk, st, mulberry32(hash('babybun/head')), 'at', ''), kx, ky, 1, swk);
+      svg += path('M' + n1(kx + 9) + ' ' + n1(mt - 9) + ' C' + n1(kx + 26) + ' ' + n1(mt - 27) + ' ' + n1(kx + 58) + ' ' + n1(mt - 17) + ' ' + n1(kx + 74) + ' ' + n1(mt - 21) + ' S' + n1(kx + 92) + ' ' + n1(mt - 5) + ' ' + n1(kx + 104) + ' ' + n1(mt - 4) + ' L' + n1(bedR - 3) + ' ' + n1(mt - 3) + ' L' + n1(bedR - 2) + ' ' + n1(mt + 7) + ' L' + n1(kx + 8) + ' ' + n1(mt + 7) + ' Z', 'fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"');
+      svg += path('M' + n1(kx + 12) + ' ' + n1(mt - 5) + ' q9 7 24 4', thin);
+    }
     // Bun, if she is in the room
     if (bunAt === 'bed') {
       const rb = mulberry32(hash('bun/seated')), hipY = -46, neckY = hipY - r * 2.9, cy = neckY - r, shY = neckY + r * 0.55;
@@ -727,7 +748,62 @@ function bedroomStrip(strip, styleName) {
     if (bunAt === 'door') for (const v of [62, 56.5, 51]) svg += path('M' + (doorX + 1) + ' ' + n1(g - v) + ' q-5.5 0.3 -5.5 2.6 q0 2.3 5.5 2.4', 'fill="' + PAPER + '" ' + thin);   // her fingers round the edge
     svg += '</svg>';
     out += '<div class="beat">' + (silent ? '' : words(b, 'align-self:' + (kid ? 'flex-start' : 'flex-end'))) + svg;
-    if (b.dir && !DRAWN.includes(b.act) && !b.fx) out += '<p class="dir">(' + esc(b.dir) + ')</p>';
+    if (b.dir && !DRAWN.includes(b.act) && !b.fx && !(up && b.act === 'read')) out += '<p class="dir">(' + esc(b.dir) + ')</p>';
+    out += '</div>';
+  });
+  return out;
+}
+// The kitchen: Baby Bun on a chair at the left, a worktop along the right with a pan on the hob and utensils on a rail above it, Bun at the hob.
+// Bun has her back turned in the first frame unless she is the one talking; after that she has turned round to the child.
+// From the frame where Baby Bun is "reading <title>", she holds the book up, its cover towards us with the title on it.
+function kitchenStrip(strip, styleName) {
+  const st = STYLES[styleName], W = 330, H = 184, g = H - 6, r = 14.5, rk = 10.5, sw = r * st.sw * 2, swk = sw * 0.8, amp = r * st.wob;
+  const cx = 62, hx = cx - 3, hy = g - 72.5, bunX = 212, thin = 'stroke-width="' + n1(sw * 0.6) + '"', kidPen = 'stroke-width="' + n1(swk) + '"';
+  const ri = strip.beats.findIndex((b) => b.act === 'read' && b.who === 'babybun'), title = ri >= 0 ? strip.beats[ri].book || '' : '';
+  let out = '';
+  strip.beats.forEach((b, i) => {
+    const kid = b.who === 'babybun', silent = !b.text && !b.held, reading = ri >= 0 && i >= ri, grin = kid && b.act === 'grin', turned = i > 0 || !kid;
+    const rand = mulberry32(hash('kitchen/' + styleName)), rt = mulberry32(hash('tail' + i + b.who)), rk2 = mulberry32(hash('babybun/chair'));
+    const bun = figureParts('bun', kid ? (turned ? 'stand' : 'push') : poseFor(b, true), r, styleName, 'at', '');
+    let svg = '<svg role="img" aria-label="Bun, Baby Bun; a kitchen, Baby Bun on a chair' + (reading ? ' holding up a book' + (title ? ', “' + esc(title) + '”' : '') : '') + (grin ? ', grinning' : '') + ', Bun ' + (turned ? 'turned towards her from the hob' : 'at the hob with a pan, her back turned') + (silent ? '' : '; ' + CAST[b.who].name + ' speaking') + (b.dir ? ' (' + esc(b.dir) + ')' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" ' + SVG_ATTRS + ' stroke-width="' + n1(sw) + '">';
+    // who is speaking
+    const sx = kid ? hx : bunX, lean = kid ? -1 : 1, tipY = kid ? hy - rk * 3.2 : g + bun.tailTop;
+    if (!silent) svg += '<path d="' + limb([[sx + lean * 14, 2], [sx + lean * 4, Math.max(8, tipY - 5)]], rt, 2.2) + '" stroke-width="' + n1(sw * 0.55) + '"/>';
+    // a rail of utensils on the wall: a ladle, a fish slice, a whisk
+    svg += '<g ' + thin + '>' + path('M280 ' + n1(g - 116) + ' L326 ' + n1(g - 116)) + path('M288 ' + n1(g - 116) + ' L288 ' + n1(g - 98)) + '<path d="M283 ' + n1(g - 98) + ' a5 5 0 0 0 10 0 Z" fill="' + PAPER + '"/>'
+      + path('M303 ' + n1(g - 116) + ' L303 ' + n1(g - 101)) + '<rect x="299" y="' + n1(g - 101) + '" width="8" height="10" rx="1.5" fill="' + PAPER + '"/>'
+      + path('M318 ' + n1(g - 116) + ' L318 ' + n1(g - 104)) + '<ellipse cx="318" cy="' + n1(g - 98) + '" rx="4" ry="6.5" fill="' + PAPER + '"/>' + path('M318 ' + n1(g - 104) + ' L318 ' + n1(g - 92)) + '</g>';
+    // the worktop and its cupboards, running off the right-hand edge
+    svg += '<rect x="238" y="' + n1(g - 58) + '" width="100" height="58" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>' + path('M286 ' + n1(g - 58) + ' L286 ' + n1(g), thin) + '<circle cx="279" cy="' + n1(g - 38) + '" r="2" ' + thin + '/><circle cx="293" cy="' + n1(g - 38) + '" r="2" ' + thin + '/>';
+    svg += '<rect x="233" y="' + n1(g - 63) + '" width="105" height="5.5" rx="1.5" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>';
+    // a pan on the hob, its handle towards her, and the steam off it
+    svg += path('M250 ' + n1(g - 76) + ' L250 ' + n1(g - 66) + ' q0 3 3 3 L271 ' + n1(g - 63) + ' q3 0 3 -3 L274 ' + n1(g - 76) + ' Z', 'fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"') + path('M250 ' + n1(g - 72) + ' L239 ' + n1(g - 68), 'stroke-width="' + n1(sw * 0.9) + '"');
+    for (const [x, y] of [[256, 82], [263, 86], [269, 81]]) svg += path('M' + x + ' ' + n1(g - y) + ' q-3.5 -4 0 -8 q3.5 -4 0 -8', thin);
+    // Bun
+    svg += G(bun.svg, bunX, g, turned ? -1 : 1, bun.sw);
+    // the chair: a back leg that runs up into the back rest, the seat, a front leg, a rail
+    svg += path(limb([[cx - 15, g], [cx - 17, g - 63]], rand, amp * 0.6)) + path(limb([[cx + 15, g - 33], [cx + 16, g]], rand, amp * 0.6)) + path('M' + n1(cx - 15) + ' ' + n1(g - 15) + ' L' + n1(cx + 15.5) + ' ' + n1(g - 15), thin);
+    svg += '<rect x="' + n1(cx - 18) + '" y="' + n1(g - 36) + '" width="36" height="4.5" rx="1.5" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>';
+    // Baby Bun, sitting: her legs over the front of the seat, feet off the floor
+    const hip = [cx - 5, g - 38], sh = [cx - 4, g - 58];
+    svg += path(limb([[cx - 4, hy + rk], hip], rk2, amp * 0.5), kidPen);
+    svg += path(limb([hip, [cx + 25, g - 39], [cx + 28, g - 15]], rk2, amp * 0.5) + ' l5 0.5', kidPen) + path(limb([hip, [cx + 21, g - 37.5], [cx + 22, g - 13]], rk2, amp * 0.5) + ' l5 0.5', kidPen);
+    if (reading) {
+      const drop = grin ? 8 : 0, bw = 34, bh = 44, bx = cx + 15, by = g - 96 + drop, tilt = grin ? 7 : -3;
+      svg += path(limb([sh, [cx + 8, g - 50 + drop * 0.5], [bx + 2, by + 24]], rk2, amp * 0.5), kidPen) + path(limb([sh, [cx + 6, g - 44 + drop * 0.4], [bx + 3, by + bh - 6]], rk2, amp * 0.5), kidPen);
+      svg += G(headParts('bun', 0, rk, swk, st, mulberry32(hash('babybun/head')), 'at', grin ? 'grin' : ''), hx, hy, 1, swk);
+      const ws = title.split(/\s+/).filter(Boolean), half = Math.ceil(ws.length / 2), lines = ws.length > 1 ? [ws.slice(0, half).join(' '), ws.slice(half).join(' ')] : ws;
+      const fs = Math.min(8.5, (bw - 9) / (0.5 * Math.max(1, ...lines.map((l) => l.length))));
+      let bk = '<rect x="' + n1(bx) + '" y="' + n1(by) + '" width="' + bw + '" height="' + bh + '" rx="1.5" fill="' + PAPER + '" stroke-width="' + n1(sw * 0.8) + '"/>' + path('M' + n1(bx + 4) + ' ' + n1(by) + ' L' + n1(bx + 4) + ' ' + n1(by + bh), thin);
+      lines.forEach((l, k) => { bk += '<text x="' + n1(bx + 4 + (bw - 4) / 2) + '" y="' + n1(by + bh / 2 - (lines.length - 1) * 5 + k * 10.5 + 2) + '" font-size="' + n1(fs) + '" font-style="italic" text-anchor="middle" fill="' + INK + '" stroke="none">' + esc(l) + '</text>'; });
+      svg += '<g transform="rotate(' + tilt + ' ' + n1(bx + bw / 2) + ' ' + n1(by + bh) + ')">' + bk + '</g>';
+    } else {
+      svg += path(limb([sh, [cx + 3, g - 46], [cx + 9, g - 40]], rk2, amp * 0.5), kidPen);   // hands in her lap
+      svg += G(headParts('bun', 0, rk, swk, st, mulberry32(hash('babybun/head')), 'at', grin ? 'grin' : ''), hx, hy, 1, swk);
+    }
+    svg += '</svg>';
+    out += '<div class="beat">' + (silent ? '' : words(b, 'align-self:' + (kid ? 'flex-start' : 'flex-end'))) + svg;
+    if (b.dir && !DRAWN.includes(b.act) && !b.fx && !(reading && b.act === 'read')) out += '<p class="dir">(' + esc(b.dir) + ')</p>';
     out += '</div>';
   });
   return out;
